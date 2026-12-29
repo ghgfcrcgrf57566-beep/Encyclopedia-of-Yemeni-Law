@@ -163,23 +163,38 @@ ValueBasedFeeResult calculateValueBasedFee({
     throw ArgumentError('قيمة الدعوى بعد التحويل غير صالحة.');
   }
 
-  var remaining = valueYER;
-  var fee = 0.0;
+  double fee;
+  if (domain == ClaimDomain.commercial) {
+    // Article 5(2) expressly applies cumulative slabs to civil and
+    // administrative disputes. Commercial disputes use the applicable
+    // percentage band against the full claim value under Article 5(1).
+    final rate = valueYER <= 10000000
+        ? 0.01
+        : valueYER <= 100000000
+            ? 0.005
+            : valueYER <= 200000000
+                ? 0.0025
+                : 0.001;
+    fee = valueYER * rate;
+  } else {
+    var remaining = valueYER;
+    fee = 0.0;
 
-  final firstBand = remaining.clamp(0.0, 10000000.0).toDouble();
-  fee += firstBand * 0.01;
-  remaining -= firstBand;
+    final firstBand = remaining.clamp(0.0, 10000000.0).toDouble();
+    fee += firstBand * 0.01;
+    remaining -= firstBand;
 
-  final secondBand = remaining.clamp(0.0, 90000000.0).toDouble();
-  fee += secondBand * 0.005;
-  remaining -= secondBand;
+    final secondBand = remaining.clamp(0.0, 90000000.0).toDouble();
+    fee += secondBand * 0.005;
+    remaining -= secondBand;
 
-  final thirdBand = remaining.clamp(0.0, 100000000.0).toDouble();
-  fee += thirdBand * 0.0025;
-  remaining -= thirdBand;
+    final thirdBand = remaining.clamp(0.0, 100000000.0).toDouble();
+    fee += thirdBand * 0.0025;
+    remaining -= thirdBand;
 
-  if (remaining > 0) {
-    fee += remaining * 0.001;
+    if (remaining > 0) {
+      fee += remaining * 0.001;
+    }
   }
 
   if (fee < 5000) fee = 5000;
