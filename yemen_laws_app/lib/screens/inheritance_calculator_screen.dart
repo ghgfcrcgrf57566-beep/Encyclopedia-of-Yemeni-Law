@@ -272,6 +272,18 @@ class InheritanceEngine {
     if (i.grandmother && i.mother) notes.add('الجدة محجوبة بوجود الأم.');
     if (i.grandmother && !i.mother) add('الجدة', 1 / 6, '1/6', 'فرض الجدة');
 
+    // اجتماع الجد الصحيح مع الإخوة والأخوات له أحكام خاصة في المادة (320)،
+    // ولا يجوز إسقاط الإخوة آلياً أو توزيع الباقي دون إجراء المقاسمة والمفاضلة.
+    if (i.grandfather && !i.father &&
+        (i.fullBrothers + i.fullSisters + i.paternalBrothers + i.paternalSisters > 0)) {
+      return InheritanceResult(
+        shares: const [],
+        status: 'تتطلب المسألة معالجة خاصة',
+        note: 'اجتمع الجد الصحيح مع إخوة أو أخوات. لهذه الصورة أحكام خاصة وفق المادة (320) من قانون الأحوال الشخصية اليمني، تشمل المقاسمة والمفاضلة بين الأنصبة. أُوقف الحساب منعاً لإظهار قسمة غير موثوقة.',
+        steps: const ['لم تُعتمد قسمة آلية لهذه الصورة. يلزم استكمال معالجة الجد مع الإخوة وفق المادة (320).'],
+      );
+    }
+
     // الإخوة لأم: يحجبون بالفرع الوارث وبالأب/الجد.
     if (i.maternalSiblings > 0 && !hasDesc && !i.father && !i.grandfather) {
       add('الإخوة والأخوات لأم (${i.maternalSiblings})', i.maternalSiblings == 1 ? 1 / 6 : 1 / 3, i.maternalSiblings == 1 ? '1/6' : '1/3', 'فرض الإخوة لأم');
@@ -485,15 +497,39 @@ class InheritanceEngine {
       final map = <String, int>{'الإخوة والأخوات الأشقاء (${i.fullBrothers + i.fullSisters})': i.fullBrothers * 2 + i.fullSisters};
       return _Residue(map, 'الباقي للإخوة والأخوات الأشقاء تعصيباً، للذكر مثل حظ الأنثيين.');
     }
+    // الأخت الشقيقة مع البنت أو بنت الابن عصبة مع الغير، وتقدم على الإخوة لأب.
+    if (i.fullSisters > 0 && !hasMaleDesc && !i.father && !i.grandfather &&
+        (i.daughters > 0 || i.daughtersOfSon > 0)) {
+      return _Residue({'الأخوات الشقيقات (${i.fullSisters})': i.fullSisters},
+          'الأخوات الشقيقات عصبة مع الغير مع البنات أو بنات الابن.');
+    }
+    if (i.paternalSisters > 0 && !hasMaleDesc && !i.father && !i.grandfather &&
+        i.fullSisters == 0 && (i.daughters > 0 || i.daughtersOfSon > 0)) {
+      return _Residue({'الأخوات لأب (${i.paternalSisters})': i.paternalSisters},
+          'الأخوات لأب عصبة مع الغير مع البنات عند تحقق شروط الحجب.');
+    }
     if (i.paternalBrothers > 0 && !hasMaleDesc && !i.father && !i.grandfather && i.fullBrothers == 0) {
       final map = <String, int>{'الإخوة والأخوات لأب (${i.paternalBrothers + i.paternalSisters})': i.paternalBrothers * 2 + i.paternalSisters};
       return _Residue(map, 'الباقي للإخوة والأخوات لأب تعصيباً.');
     }
-    if (i.fullSisters > 0 && !hasMaleDesc && !i.father && !i.grandfather && (i.daughters > 0 || i.daughtersOfSon > 0)) {
-      return _Residue({'الأخوات الشقيقات (${i.fullSisters})': i.fullSisters}, 'الأخوات الشقيقات عصبة مع الغير مع البنات.');
+    // ترتيب العصبات بالنفس: العم الشقيق ثم العم لأب ثم ابن العم الشقيق ثم ابن العم لأب.
+    if (i.fullUncles > 0 && !hasMaleDesc && !i.father && !i.grandfather) {
+      return _Residue({'الأعمام الأشقاء (${i.fullUncles})': i.fullUncles},
+          'الباقي للعم أو الأعمام الأشقاء تعصيباً.');
     }
-    if (i.paternalSisters > 0 && !hasMaleDesc && !i.father && !i.grandfather && i.fullSisters == 0 && (i.daughters > 0 || i.daughtersOfSon > 0)) {
-      return _Residue({'الأخوات لأب (${i.paternalSisters})': i.paternalSisters}, 'الأخوات لأب عصبة مع الغير مع البنات عند تحقق شروط الحجب.');
+    if (i.paternalUncles > 0 && !hasMaleDesc && !i.father && !i.grandfather && i.fullUncles == 0) {
+      return _Residue({'الأعمام لأب (${i.paternalUncles})': i.paternalUncles},
+          'الباقي للعم أو الأعمام لأب تعصيباً.');
+    }
+    if (i.fullMaleCousins > 0 && !hasMaleDesc && !i.father && !i.grandfather &&
+        i.fullUncles == 0 && i.paternalUncles == 0) {
+      return _Residue({'أبناء الأعمام الأشقاء (${i.fullMaleCousins})': i.fullMaleCousins},
+          'الباقي لأبناء الأعمام الأشقاء تعصيباً.');
+    }
+    if (i.paternalMaleCousins > 0 && !hasMaleDesc && !i.father && !i.grandfather &&
+        i.fullUncles == 0 && i.paternalUncles == 0 && i.fullMaleCousins == 0) {
+      return _Residue({'أبناء الأعمام لأب (${i.paternalMaleCousins})': i.paternalMaleCousins},
+          'الباقي لأبناء الأعمام لأب تعصيباً.');
     }
     return null;
   }
