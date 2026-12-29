@@ -3,6 +3,7 @@ import 'package:yemen_law/screens/inheritance_calculator_screen.dart';
 
 InheritanceInput input({
   double estate = 120,
+  bool deceasedMale = true,
   bool father = false,
   bool mother = false,
   bool grandfather = false,
@@ -24,7 +25,7 @@ InheritanceInput input({
   int paternalMaleCousins = 0,
 }) => InheritanceInput(
   estate: estate,
-  deceasedMale: true,
+  deceasedMale: deceasedMale,
   wives: wives,
   husband: husband,
   father: father,
@@ -180,6 +181,29 @@ void main() {
       expect(result.shares, isEmpty);
       expect(result.status, contains('استكمال البيانات'));
       expect(result.note, contains('تحديد جهتها'));
+    });
+
+    test('Yemeni mushtaraka case is not silently misdistributed', () {
+      final result = InheritanceEngine.calculate(
+        input(
+          deceasedMale: false,
+          husband: true,
+          mother: true,
+          maternalSiblings: 2,
+          fullBrothers: 1,
+        ),
+      );
+
+      expect(result.shares, isEmpty);
+      expect(result.status, contains('استكمال البيانات'));
+      expect(result.note, contains('المادة (313)'));
+    });
+
+    test('calculation is refused when no heirs are entered', () {
+      final result = InheritanceEngine.calculate(input());
+
+      expect(result.shares, isEmpty);
+      expect(result.note, contains('لم يتم إدخال أي وارث'));
     });
 
     test('paternal sister completes two thirds with one full sister', () {
