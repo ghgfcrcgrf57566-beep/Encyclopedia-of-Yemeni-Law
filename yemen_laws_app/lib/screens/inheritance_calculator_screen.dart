@@ -283,7 +283,9 @@ class InheritanceEngine {
       if (hasDesc) add('الأب', 1 / 6, '1/6', 'فرض الأب مع الفرع الوارث');
       // مع بنت/بنات فقط يأخذ الأب السدس والباقي تعصيباً، يعالج الباقي أدناه.
     } else if (i.grandfather && !i.father) {
-      if (hasDesc) add('الجد الصحيح', 1 / 6, '1/6', 'فرض الجد');
+      if (hasDesc && !grandfatherSharesWithSiblings) {
+        add('الجد الصحيح', 1 / 6, '1/6', 'فرض الجد مع الفرع الوارث وفق المادة (321).');
+      }
     }
 
     if (i.grandmother && i.mother) notes.add('الجدة محجوبة بوجود الأم.');
