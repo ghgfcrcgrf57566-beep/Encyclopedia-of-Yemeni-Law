@@ -7,7 +7,8 @@ InheritanceInput input({
   bool father = false,
   bool mother = false,
   bool grandfather = false,
-  bool grandmother = false,
+  bool maternalGrandmother = false,
+  bool paternalGrandmother = false,
   int wives = 0,
   bool husband = false,
   int sons = 0,
@@ -31,7 +32,8 @@ InheritanceInput input({
   father: father,
   mother: mother,
   grandfather: grandfather,
-  grandmother: grandmother,
+  maternalGrandmother: maternalGrandmother,
+  paternalGrandmother: paternalGrandmother,
   sons: sons,
   daughters: daughters,
   sonsOfSon: sonsOfSon,
@@ -175,12 +177,50 @@ void main() {
       expect(amountFor(result, 'الجد الصحيح'), closeTo(40, 0.001));
     });
 
-    test('grandmother without specified line is not assigned an assumed share', () {
-      final result = InheritanceEngine.calculate(input(grandmother: true));
+    test('maternal grandmother inherits when mother is absent even if father is present', () {
+      final result = InheritanceEngine.calculate(
+        input(father: true, maternalGrandmother: true),
+      );
 
-      expect(result.shares, isEmpty);
-      expect(result.status, contains('استكمال البيانات'));
-      expect(result.note, contains('تحديد جهتها'));
+      expect(amountFor(result, 'الجدات'), closeTo(20, 0.001));
+      expect(amountFor(result, 'الأب'), closeTo(100, 0.001));
+    });
+
+    test('paternal grandmother is blocked by father', () {
+      final result = InheritanceEngine.calculate(
+        input(father: true, paternalGrandmother: true),
+      );
+
+      expect(amountFor(result, 'الجدات'), 0);
+      expect(
+        result.shares.any((share) => share.heir.startsWith('أم الأب') && share.amount == 0),
+        isTrue,
+      );
+    });
+
+    test('two eligible grandmothers share one sixth equally', () {
+      final result = InheritanceEngine.calculate(
+        input(sons: 1, maternalGrandmother: true, paternalGrandmother: true),
+      );
+
+      expect(amountFor(result, 'الجدات'), closeTo(20, 0.001));
+      final details = result.shares.firstWhere((share) => share.heir.startsWith('الجدات')).details;
+      expect(details, hasLength(2));
+      expect(details[0], contains('10.00'));
+      expect(details[1], contains('10.00'));
+      expect(amountFor(result, 'الأبناء والبنات'), closeTo(100, 0.001));
+    });
+
+    test('mother blocks both grandmothers', () {
+      final result = InheritanceEngine.calculate(
+        input(mother: true, maternalGrandmother: true, paternalGrandmother: true),
+      );
+
+      expect(amountFor(result, 'الجدات'), 0);
+      expect(
+        result.shares.any((share) => share.heir.startsWith('الجدات') && share.amount == 0),
+        isTrue,
+      );
     });
 
     test('awl updates displayed fractions to the final shares', () {
