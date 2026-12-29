@@ -74,6 +74,22 @@ void main() {
       expect(result.feeYER, 15000);
     });
 
+    test('calculates bankruptcy settlement distribution fee at one percent', () {
+      expect(
+        calculateBankruptcySettlementDistributionFee(
+          distributableAssetsYER: 2500000,
+        ),
+        25000,
+      );
+    });
+
+    test('calculates bankruptcy official trustee fee using Article 5 bands', () {
+      expect(
+        calculateBankruptcyOfficialTrusteeFee(netAssetsYER: 15000000),
+        125000,
+      );
+    });
+
     test('rejects zero or negative amount and exchange rate', () {
       expect(
         () => calculateValueBasedFee(
