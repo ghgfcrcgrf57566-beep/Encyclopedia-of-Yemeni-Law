@@ -183,6 +183,24 @@ void main() {
       expect(result.note, contains('تحديد جهتها'));
     });
 
+    test('awl updates displayed fractions to the final shares', () {
+      final result = InheritanceEngine.calculate(
+        input(
+          deceasedMale: false,
+          husband: true,
+          mother: true,
+          fullSisters: 2,
+        ),
+      );
+
+      final husband = result.shares.firstWhere((share) => share.heir == 'الزوج');
+      final mother = result.shares.firstWhere((share) => share.heir == 'الأم');
+      final sisters = result.shares.firstWhere((share) => share.heir.startsWith('الأخوات الشقيقات'));
+      expect(husband.fraction, '3/8');
+      expect(mother.fraction, '1/8');
+      expect(sisters.fraction, '1/2');
+    });
+
     test('Yemeni mushtaraka case is not silently misdistributed', () {
       final result = InheritanceEngine.calculate(
         input(
