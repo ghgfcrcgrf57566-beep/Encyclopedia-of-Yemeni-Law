@@ -156,13 +156,22 @@ void main() {
       expect(amountFor(result, 'الأخوات الشقيقات'), closeTo(20, 0.001));
     });
 
-    test('grandfather is guaranteed one sixth when muqasama would reduce his share below it', () {
+    test('grandfather is guaranteed one sixth when sharing with many brothers would reduce it', () {
+      final result = InheritanceEngine.calculate(
+        input(grandfather: true, fullBrothers: 11),
+      );
+
+      expect(amountFor(result, 'الجد الصحيح'), closeTo(20, 0.001));
+      expect(amountFor(result, 'الإخوة والأخوات الأشقاء'), closeTo(100, 0.001));
+    });
+
+    test('grandfather takes residue after the fixed shares of sisters not made residuary', () {
       final result = InheritanceEngine.calculate(
         input(grandfather: true, fullSisters: 11),
       );
 
-      expect(amountFor(result, 'الجد الصحيح'), closeTo(20, 0.001));
-      expect(amountFor(result, 'الأخوات الشقيقات'), closeTo(100, 0.001));
+      expect(amountFor(result, 'الأخوات الشقيقات'), closeTo(80, 0.001));
+      expect(amountFor(result, 'الجد الصحيح'), closeTo(40, 0.001));
     });
 
     test('grandmother without specified line is not assigned an assumed share', () {
