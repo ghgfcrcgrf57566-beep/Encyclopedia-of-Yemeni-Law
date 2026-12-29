@@ -294,18 +294,6 @@ class InheritanceEngine {
     if (i.grandmother && i.mother) notes.add('الجدة محجوبة بوجود الأم.');
     if (i.grandmother && !i.mother) add('الجدة', 1 / 6, '1/6', 'فرض الجدة');
 
-    // اجتماع الجد الصحيح مع الإخوة والأخوات له أحكام خاصة في المادة (320)،
-    // ولا يجوز إسقاط الإخوة آلياً أو توزيع الباقي دون إجراء المقاسمة والمفاضلة.
-    if (i.grandfather && !i.father &&
-        (i.fullBrothers + i.fullSisters + i.paternalBrothers + i.paternalSisters > 0)) {
-      return InheritanceResult(
-        shares: const [],
-        status: 'تتطلب المسألة معالجة خاصة',
-        note: 'اجتمع الجد الصحيح مع إخوة أو أخوات. لهذه الصورة أحكام خاصة وفق المادة (320) من قانون الأحوال الشخصية اليمني، تشمل المقاسمة والمفاضلة بين الأنصبة. أُوقف الحساب منعاً لإظهار قسمة غير موثوقة.',
-        steps: const ['لم تُعتمد قسمة آلية لهذه الصورة. يلزم استكمال معالجة الجد مع الإخوة وفق المادة (320).'],
-      );
-    }
-
     // الإخوة لأم: يحجبون بالفرع الوارث وبالأب/الجد.
     if (i.maternalSiblings > 0 && !hasDesc && !i.father && !i.grandfather) {
       add('الإخوة والأخوات لأم (${i.maternalSiblings})', i.maternalSiblings == 1 ? 1 / 6 : 1 / 3, i.maternalSiblings == 1 ? '1/6' : '1/3', 'فرض الإخوة لأم');
