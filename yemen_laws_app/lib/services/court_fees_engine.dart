@@ -70,7 +70,7 @@ class CourtFeeRule {
 
 const courtFeeRules = <CourtFeeRule>[
   CourtFeeRule(CourtFeeKind.nonValuableClaim, 'دعوى مدنية أو تجارية أو إدارية غير قابلة للتقدير القيمي', 5000, 10,
-      note: 'وفق المادة (10) المعدلة بالقانون رقم (3) لسنة 2022م.'),
+      note: 'تشمل: صحة التوقيع، التسليم، حقوق الامتياز، التزوير الأصلية، الأوامر على العرائض، حقوق الارتفاق، وقف قرار الفصل أو الإعادة للعمل، الإخلاء دون فسخ العقد، إثبات الوقائع القانونية، الطعن في القرارات الإدارية، والحسابات غير المحدودة.'),
   CourtFeeRule(CourtFeeKind.personalStatusGeneral, 'دعوى أو طلب أحوال شخصية خاضع للرسم', 1000, 13),
   CourtFeeRule(CourtFeeKind.alimonyExempt, 'دعوى نفقة', 0, 14, exempt: true),
   CourtFeeRule(CourtFeeKind.maritalRightsExempt, 'دعوى حقوق زوجية', 0, 14, exempt: true),
