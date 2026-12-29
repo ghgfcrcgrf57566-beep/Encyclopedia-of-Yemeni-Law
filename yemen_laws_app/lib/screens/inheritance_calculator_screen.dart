@@ -374,6 +374,22 @@ class InheritanceEngine {
       add('الجد الصحيح', 1 / 6, '1/6', 'فرض الجد عند نقص الباقي عن السدس وفق المادة (320/ب).');
       fixed = shares.values.fold(0.0, (a, b) => a + b.share);
     }
+    final grandfatherSharesAsResiduary = i.grandfather && !i.father &&
+        (i.fullBrothers + i.paternalBrothers > 0 ||
+         ((i.daughters > 0 || i.daughtersOfSon > 0) &&
+          i.fullSisters + i.paternalSisters > 0));
+    if (grandfatherSharesAsResiduary && !shares.containsKey('الجد الصحيح')) {
+      final siblingsWeight = i.fullBrothers * 2 + i.fullSisters +
+          i.paternalBrothers * 2 + i.paternalSisters;
+      final grandfatherWeight = 2;
+      final totalWeight = siblingsWeight + grandfatherWeight;
+      final shareByMuqasama = (1 - fixed) * grandfatherWeight / totalWeight;
+      if (shareByMuqasama < (1 / 6)) {
+        add('الجد الصحيح', 1 / 6, '1/6',
+            'استحق الجد السدس لئلا تنقصه المقاسمة عنه وفق المادة (320/أ).');
+        fixed = shares.values.fold(0.0, (a, b) => a + b.share);
+      }
+    }
     var remainder = 1 - fixed;
     var status = 'قسمة أصلية';
 
@@ -540,25 +556,22 @@ class InheritanceEngine {
       }
       if (hasSiblingClass && (i.fullBrothers + i.paternalBrothers > 0 ||
           i.daughters > 0 || i.daughtersOfSon > 0)) {
-        final weights = <String, int>{'الجد الصحيح': 2};
-        if (i.fullBrothers + i.fullSisters > 0) {
-          weights['الإخوة والأخوات الأشقاء (${i.fullBrothers + i.fullSisters})'] =
-              i.fullBrothers * 2 + i.fullSisters;
-        } else if (i.paternalBrothers + i.paternalSisters > 0) {
-          weights['الإخوة والأخوات لأب (${i.paternalBrothers + i.paternalSisters})'] =
-              i.paternalBrothers * 2 + i.paternalSisters;
+        final weights = <String, int>{};
+        final siblingKey = i.fullBrothers + i.fullSisters > 0
+            ? 'الإخوة والأخوات الأشقاء (${i.fullBrothers + i.fullSisters})'
+            : 'الإخوة والأخوات لأب (${i.paternalBrothers + i.paternalSisters})';
+        final siblingWeight = i.fullBrothers + i.fullSisters > 0
+            ? i.fullBrothers * 2 + i.fullSisters
+            : i.paternalBrothers * 2 + i.paternalSisters;
+        if (old != null) {
+          // سبق تثبيت السدس للجد؛ يوزع ما بقي على الإخوة وحدهم.
+          return _Residue({siblingKey: siblingWeight},
+              'استحق الجد السدس، وقُسم الباقي على الإخوة وفق المادة (320/أ).');
         }
-        final total = weights.values.fold<int>(0, (a, b) => a + b);
-        final grandfatherShare = remainder * 2 / total;
-        if (grandfatherShare < (1 / 6)) {
-          final siblingWeight = total - 2;
-          final siblingKey = weights.keys.firstWhere((key) => key != 'الجد الصحيح');
-          return _Residue({
-            'الجد الصحيح': 1,
-            siblingKey: siblingWeight,
-          }, 'أُعطي الجد السدس لئلا تنقصه المقاسمة عنه، وقُسم الباقي على الإخوة وفق المادة (320/أ).');
-        }
-        return _Residue(weights, 'قاسم الجد الإخوة والأخوات كأخ، للذكر مثل حظ الأنثيين، مع ضمان ألا ينقص نصيبه عن السدس وفق المادة (320/أ).');
+        weights['الجد الصحيح'] = 2;
+        weights[siblingKey] = siblingWeight;
+        return _Residue(weights,
+            'قاسم الجد الإخوة والأخوات كأخ، للذكر مثل حظ الأنثيين، مع ضمان ألا ينقص نصيبه عن السدس وفق المادة (320/أ).');
       }
       if (old != null || !hasDesc) return _Residue({'الجد الصحيح': 1}, 'الباقي للجد الصحيح تعصيباً.');
     }
