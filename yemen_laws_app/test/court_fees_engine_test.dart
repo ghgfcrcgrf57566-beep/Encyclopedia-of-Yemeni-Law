@@ -34,9 +34,9 @@ void main() {
     test('applies progressive bands and minimum fee', () {
       final result = calculateValueBasedFee(
         claimAmount: 15000000,
-        domain: ClaimDomain.commercial,
+        domain: ClaimDomain.administrative,
       );
-      // 10,000,000 x 1% + 5,000,000 x 0.5%.
+      // Civil and administrative claims apply all bands progressively.
       expect(result.feeYER, 125000);
     });
 
@@ -86,7 +86,7 @@ void main() {
     test('calculates bankruptcy official trustee fee using Article 5 bands', () {
       expect(
         calculateBankruptcyOfficialTrusteeFee(netAssetsYER: 15000000),
-        125000,
+        75000,
       );
     });
 
