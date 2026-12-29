@@ -3,12 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yemen_law/screens/court_fees_screen.dart';
 
 void main() {
-  testWidgets('calculates a value-based commercial claim', (tester) async {
+  testWidgets('calculates a value-based civil claim', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: CourtFeesScreen()),
     );
 
     await tester.enterText(find.byType(TextField).first, '15000000');
+    await tester.ensureVisible(find.text('احسب الرسم'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('احسب الرسم'));
     await tester.pumpAndSettle();
 
@@ -26,6 +28,8 @@ void main() {
     await tester.tap(find.text('رسم ثابت أو إجراء قضائي').last);
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('اعرض الرسم'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('اعرض الرسم'));
     await tester.pumpAndSettle();
 
