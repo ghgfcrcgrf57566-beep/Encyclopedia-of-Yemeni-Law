@@ -2,7 +2,7 @@ name: Build Flutter APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feat/automatic-yemeni-court-fees ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
