@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 # لا نسمح بتراكم تشغيلات بناء قديمة؛ آخر push هو الذي يجب أن يُبنى.
 concurrency:
@@ -193,3 +193,23 @@ jobs:
           name: yemen-law-play-store-aab
           path: yemen_laws_app/build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
+
+      - name: Publish GitHub release with APK and AAB
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -e
+          TAG="v1.0.1"
+          APK="yemen_laws_app/build/app/outputs/flutter-apk/app-release.apk"
+          AAB="yemen_laws_app/build/app/outputs/bundle/release/app-release.aab"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" "$AAB" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "$APK" "$AAB" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "موسوعة القانون اليمني 1.0.1" \
+              --notes "إصدار يتضمن تحديثات حاسبة الرسوم القضائية وتحسينات التطبيق.\n\n- APK للتثبيت المباشر على Android.\n- AAB للنشر عبر Google Play."
+          fi
