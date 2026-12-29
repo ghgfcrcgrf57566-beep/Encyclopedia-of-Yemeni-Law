@@ -166,15 +166,15 @@ ValueBasedFeeResult calculateValueBasedFee({
   var remaining = valueYER;
   var fee = 0.0;
 
-  final firstBand = remaining.clamp(0.0, 10000000.0);
+  final firstBand = remaining.clamp(0.0, 10000000.0).toDouble();
   fee += firstBand * 0.01;
   remaining -= firstBand;
 
-  final secondBand = remaining.clamp(0.0, 90000000.0);
+  final secondBand = remaining.clamp(0.0, 90000000.0).toDouble();
   fee += secondBand * 0.005;
   remaining -= secondBand;
 
-  final thirdBand = remaining.clamp(0.0, 100000000.0);
+  final thirdBand = remaining.clamp(0.0, 100000000.0).toDouble();
   fee += thirdBand * 0.0025;
   remaining -= thirdBand;
 
@@ -192,4 +192,31 @@ ValueBasedFeeResult calculateValueBasedFee({
     feeYER: fee,
     domain: domain,
   );
+}
+
+
+/// Article 15(2)(k): one percent of assets estimated as distributable
+/// to unsecured creditors when a settlement is approved outside court.
+double calculateBankruptcySettlementDistributionFee({
+  required double distributableAssetsYER,
+}) {
+  if (!distributableAssetsYER.isFinite || distributableAssetsYER < 0) {
+    throw ArgumentError.value(
+      distributableAssetsYER,
+      'distributableAssetsYER',
+      'يجب إدخال قيمة أصول صحيحة غير سالبة.',
+    );
+  }
+  return distributableAssetsYER * 0.01;
+}
+
+/// Article 15(2)(l): the relative fee is calculated on net assets converted
+/// to cash by applying the Article 5 bands (Article 6 calculation basis).
+double calculateBankruptcyOfficialTrusteeFee({
+  required double netAssetsYER,
+}) {
+  return calculateValueBasedFee(
+    claimAmount: netAssetsYER,
+    domain: ClaimDomain.commercial,
+  ).feeYER;
 }
