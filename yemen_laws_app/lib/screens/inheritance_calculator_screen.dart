@@ -22,6 +22,8 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
   int _sonsOfSon = 0;
   int _daughtersOfSon = 0;
   int _fullBrothers = 0;
+  int _fullBrotherSons = 0;
+  int _paternalBrotherSons = 0;
   int _fullSisters = 0;
   int _paternalBrothers = 0;
   int _paternalSisters = 0;
@@ -60,6 +62,8 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
       sonsOfSon: _sonsOfSon,
       daughtersOfSon: _daughtersOfSon,
       fullBrothers: _fullBrothers,
+      fullBrotherSons: _fullBrotherSons,
+      paternalBrotherSons: _paternalBrotherSons,
       fullSisters: _fullSisters,
       paternalBrothers: _paternalBrothers,
       paternalSisters: _paternalSisters,
@@ -109,6 +113,8 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
             _counter('أبناء الابن', _sonsOfSon, (v) => setState(() => _sonsOfSon = v.clamp(0, 50).toInt())),
             _counter('بنات الابن', _daughtersOfSon, (v) => setState(() => _daughtersOfSon = v.clamp(0, 50).toInt())),
             _counter('الإخوة الأشقاء', _fullBrothers, (v) => setState(() => _fullBrothers = v.clamp(0, 50).toInt())),
+            _counter('أبناء الإخوة الأشقاء', _fullBrotherSons, (v) => setState(() => _fullBrotherSons = v.clamp(0, 50).toInt())),
+            _counter('أبناء الإخوة لأب', _paternalBrotherSons, (v) => setState(() => _paternalBrotherSons = v.clamp(0, 50).toInt())),
             _counter('الأخوات الشقيقات', _fullSisters, (v) => setState(() => _fullSisters = v.clamp(0, 50).toInt())),
             _counter('الإخوة لأب', _paternalBrothers, (v) => setState(() => _paternalBrothers = v.clamp(0, 50).toInt())),
             _counter('الأخوات لأب', _paternalSisters, (v) => setState(() => _paternalSisters = v.clamp(0, 50).toInt())),
@@ -215,8 +221,8 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
 class InheritanceInput {
   final double estate;
   final bool deceasedMale, husband, father, mother, grandfather, maternalGrandmother, paternalGrandmother;
-  final int wives, sons, daughters, sonsOfSon, daughtersOfSon, fullBrothers, fullSisters, paternalBrothers, paternalSisters, maternalSiblings, fullUncles, paternalUncles, fullMaleCousins, paternalMaleCousins;
-  const InheritanceInput({required this.estate, required this.deceasedMale, required this.wives, required this.husband, required this.father, required this.mother, required this.grandfather, required this.maternalGrandmother, required this.paternalGrandmother, required this.sons, required this.daughters, required this.sonsOfSon, required this.daughtersOfSon, required this.fullBrothers, required this.fullSisters, required this.paternalBrothers, required this.paternalSisters, required this.maternalSiblings, required this.fullUncles, required this.paternalUncles, required this.fullMaleCousins, required this.paternalMaleCousins});
+  final int wives, sons, daughters, sonsOfSon, daughtersOfSon, fullBrothers, fullBrotherSons, paternalBrotherSons, fullSisters, paternalBrothers, paternalSisters, maternalSiblings, fullUncles, paternalUncles, fullMaleCousins, paternalMaleCousins;
+  const InheritanceInput({required this.estate, required this.deceasedMale, required this.wives, required this.husband, required this.father, required this.mother, required this.grandfather, required this.maternalGrandmother, required this.paternalGrandmother, required this.sons, required this.daughters, required this.sonsOfSon, required this.daughtersOfSon, required this.fullBrothers, required this.fullBrotherSons, required this.paternalBrotherSons, required this.fullSisters, required this.paternalBrothers, required this.paternalSisters, required this.maternalSiblings, required this.fullUncles, required this.paternalUncles, required this.fullMaleCousins, required this.paternalMaleCousins});
 }
 
 class HeirShare {
@@ -254,6 +260,7 @@ class InheritanceEngine {
          ((i.daughters > 0 || i.daughtersOfSon > 0) && i.fullSisters + i.paternalSisters > 0));
     final hasAnyHeir = i.wives > 0 || i.husband || i.father || i.mother ||
         i.grandfather || i.maternalGrandmother || i.paternalGrandmother || hasDesc || siblingCount > 0 ||
+        i.fullBrotherSons > 0 || i.paternalBrotherSons > 0 ||
         i.fullUncles > 0 || i.paternalUncles > 0 ||
         i.fullMaleCousins > 0 || i.paternalMaleCousins > 0;
 
@@ -642,6 +649,16 @@ class InheritanceEngine {
       final map = <String, int>{'الإخوة والأخوات لأب (${i.paternalBrothers + i.paternalSisters})': i.paternalBrothers * 2 + i.paternalSisters};
       return _Residue(map, 'الباقي للإخوة والأخوات لأب تعصيباً.');
     }
+    // أبناء الإخوة عصبة بالنفس، ويتقدم ابن الأخ الشقيق على ابن الأخ لأب، وكلاهما قبل الأعمام.
+    if (i.fullBrotherSons > 0 && !hasMaleDesc && !i.father && !i.grandfather) {
+      return _Residue({'أبناء الإخوة الأشقاء (${i.fullBrotherSons})': i.fullBrotherSons},
+          'الباقي لأبناء الإخوة الأشقاء تعصيباً، وهم مقدمون على الأعمام.');
+    }
+    if (i.paternalBrotherSons > 0 && !hasMaleDesc && !i.father && !i.grandfather && i.fullBrotherSons == 0) {
+      return _Residue({'أبناء الإخوة لأب (${i.paternalBrotherSons})': i.paternalBrotherSons},
+          'الباقي لأبناء الإخوة لأب تعصيباً بعد عدم وجود ابن أخ شقيق.');
+    }
+
     // ترتيب العصبات بالنفس: العم الشقيق ثم العم لأب ثم ابن العم الشقيق ثم ابن العم لأب.
     if (i.fullUncles > 0 && !hasMaleDesc && !i.father && !i.grandfather) {
       return _Residue({'الأعمام الأشقاء (${i.fullUncles})': i.fullUncles},
