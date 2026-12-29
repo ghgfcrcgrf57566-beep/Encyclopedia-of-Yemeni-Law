@@ -246,6 +246,9 @@ class InheritanceEngine {
     final siblingCount = i.fullBrothers + i.fullSisters + i.paternalBrothers + i.paternalSisters + i.maternalSiblings;
     final hasFullSiblings = i.fullBrothers + i.fullSisters > 0;
     final hasPaternalSiblings = i.paternalBrothers + i.paternalSisters > 0;
+    final grandfatherSharesWithSiblings = i.grandfather && !i.father && !hasMaleDesc &&
+        (i.fullBrothers + i.paternalBrothers > 0 ||
+         ((i.daughters > 0 || i.daughtersOfSon > 0) && i.fullSisters + i.paternalSisters > 0));
 
     InheritanceResult unsupported(String message) => InheritanceResult(
       shares: const [],
@@ -334,9 +337,6 @@ class InheritanceEngine {
 
     // أحكام الإخوة مع الجد لا تسقطهم آلياً: المادة (320) تجعل الجد كأخ،
     // وتضمن له السدس على الأقل؛ أما الأخوات غير المعصبات فيأخذن فروضهن والجد الباقي.
-    final grandfatherSharesWithSiblings = i.grandfather && !i.father && !hasMaleDesc &&
-        (i.fullBrothers + i.paternalBrothers > 0 ||
-         ((i.daughters > 0 || i.daughtersOfSon > 0) && i.fullSisters + i.paternalSisters > 0));
     final fullBlocked = hasMaleDesc || i.father ||
         (i.grandfather && (i.fullBrothers > 0 || grandfatherSharesWithSiblings));
     if (i.fullBrothers > 0 && !fullBlocked) {
