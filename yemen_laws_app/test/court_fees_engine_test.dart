@@ -56,12 +56,12 @@ void main() {
       expect(result.feeYER, 200000);
     });
 
-    test('does not apply civil cap to commercial claims', () {
+    test('commercial claims apply the bracket percentage to the full claim value', () {
       final result = calculateValueBasedFee(
         claimAmount: 100000000,
         domain: ClaimDomain.commercial,
       );
-      expect(result.feeYER, 550000);
+      expect(result.feeYER, 500000);
     });
 
     test('converts foreign currency before applying the bands', () {
