@@ -106,12 +106,16 @@ class _CourtFeesScreenState extends State<CourtFeesScreen> {
         decoration: const InputDecoration(labelText: 'قيمة المطالبة', hintText: 'أدخل المبلغ'),
         onChanged: (_) => setState(_clearResult),
       ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        value: _foreignCurrency,
-        title: const Text('المطالبة بعملة أجنبية'),
-        subtitle: const Text('أدخل سعر البنك المركزي اليمني'),
-        onChanged: (v) => setState(() { _foreignCurrency = v; _clearResult(); }),
+      Material(
+        color: _panel,
+        borderRadius: BorderRadius.circular(10),
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _foreignCurrency,
+          title: const Text('المطالبة بعملة أجنبية'),
+          subtitle: const Text('أدخل سعر البنك المركزي اليمني'),
+          onChanged: (v) => setState(() { _foreignCurrency = v; _clearResult(); }),
+        ),
       ),
       if (_foreignCurrency)
         TextField(
