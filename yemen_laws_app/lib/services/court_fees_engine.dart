@@ -215,6 +215,14 @@ double calculateBankruptcySettlementDistributionFee({
 double calculateBankruptcyOfficialTrusteeFee({
   required double netAssetsYER,
 }) {
+  if (!netAssetsYER.isFinite || netAssetsYER < 0) {
+    throw ArgumentError.value(
+      netAssetsYER,
+      'netAssetsYER',
+      'يجب إدخال صافي أصول صحيح غير سالب.',
+    );
+  }
+  if (netAssetsYER == 0) return 0;
   return calculateValueBasedFee(
     claimAmount: netAssetsYER,
     domain: ClaimDomain.commercial,
