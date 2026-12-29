@@ -15,6 +15,7 @@ class _CourtFeesScreenState extends State<CourtFeesScreen> {
   final _currency = TextEditingController(text: 'ريال يمني');
   final _rate = TextEditingController();
   bool _showResult = false;
+  bool _claimIsPriced = true;
   @override
   void dispose() { _amount.dispose(); _currency.dispose(); _rate.dispose(); super.dispose(); }
   bool get _isValueClaim => _category == 'دعوى جديدة';
@@ -60,17 +61,25 @@ class _CourtFeesScreenState extends State<CourtFeesScreen> {
   Widget _valueClaimForm() => _section(title: 'بيانات الدعوى', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const Text('هل الدعوى مقدرة القيمة؟', style: TextStyle(fontWeight: FontWeight.w700)),
     const SizedBox(height: 8),
-    DropdownButtonFormField<String>(
-      value: 'مقدرة القيمة',
-      items: const [DropdownMenuItem(value: 'مقدرة القيمة', child: Text('نعم، لها قيمة مالية محددة')), DropdownMenuItem(value: 'غير مقدرة القيمة', child: Text('لا، غير مقدرة القيمة'))],
-      onChanged: (_) => setState(() => _showResult = true),
+    DropdownButtonFormField<bool>(
+      value: _claimIsPriced,
+      items: const [
+        DropdownMenuItem(value: true, child: Text('نعم، لها قيمة مالية محددة')),
+        DropdownMenuItem(value: false, child: Text('لا، غير مقدرة القيمة')),
+      ],
+      onChanged: (v) => setState(() { _claimIsPriced = v ?? true; _showResult = false; }),
     ),
-    const SizedBox(height: 12),
-    TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (_) => setState(() => _showResult = false), decoration: const InputDecoration(labelText: 'قيمة المطالبة', hintText: 'أدخل المبلغ', prefixIcon: Icon(Icons.payments_outlined))),
-    const SizedBox(height: 12),
-    TextField(controller: _currency, onChanged: (_) => setState(() => _showResult = false), decoration: const InputDecoration(labelText: 'العملة', prefixIcon: Icon(Icons.currency_exchange_rounded))),
-    const SizedBox(height: 12),
-    TextField(controller: _rate, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'سعر الصرف مقابل الريال اليمني (عند الحاجة)', hintText: 'وفق السعر المعتمد قانوناً')),
+    if (_claimIsPriced) ...[
+      const SizedBox(height: 12),
+      TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (_) => setState(() => _showResult = false), decoration: const InputDecoration(labelText: 'قيمة المطالبة', hintText: 'أدخل المبلغ', prefixIcon: Icon(Icons.payments_outlined))),
+      const SizedBox(height: 12),
+      TextField(controller: _currency, onChanged: (_) => setState(() => _showResult = false), decoration: const InputDecoration(labelText: 'العملة', prefixIcon: Icon(Icons.currency_exchange_rounded))),
+      const SizedBox(height: 12),
+      TextField(controller: _rate, keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (_) => setState(() => _showResult = false), decoration: const InputDecoration(labelText: 'سعر الصرف مقابل الريال اليمني (عند الحاجة)', hintText: 'وفق السعر المعتمد قانوناً')),
+    ] else ...[
+      const SizedBox(height: 10),
+      const Text('هذه الدعوى لا تُعامل كدعوى مقدرة القيمة في هذه الحاسبة. يلزم الرجوع إلى النص وتقدير قلم المحكمة قبل تحديد الرسم.', style: TextStyle(color: _goldLight, fontSize: 12, height: 1.5)),
+    ],
     const SizedBox(height: 10),
     const Text(valueBasedFeeStatus, style: TextStyle(color: _goldLight, fontSize: 12, height: 1.5)),
     const Text('لن يصدر التطبيق مبلغاً غير موثوق. يجب اعتماد طريقة تطبيق شرائح المادة (5) قبل تفعيل الحساب.', style: TextStyle(color: Color(0xFFB7AFA2), fontSize: 11.5, height: 1.5)),
@@ -102,7 +111,7 @@ class _CourtFeesScreenState extends State<CourtFeesScreen> {
   }
 
   Widget _resultCard() {
-    if (_isValueClaim) return _section(title: 'حالة الحساب', child: const Text(valueBasedFeeStatus, style: TextStyle(color: _goldLight, height: 1.6)));
+    if (_isValueClaim) return _section(title: 'حالة الحساب', child: Text(_claimIsPriced ? valueBasedFeeStatus : 'الدعوى غير مقدرة القيمة وفق اختيارك. لا يمكن إصدار مبلغ نهائي آلي قبل تحديد الرسم الواجب تطبيقه وفق القانون وتقدير المحكمة.', style: const TextStyle(color: _goldLight, height: 1.6)));
     final rule = _rule;
     return Container(
       padding: const EdgeInsets.all(17),
