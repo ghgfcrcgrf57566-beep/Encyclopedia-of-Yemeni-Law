@@ -118,14 +118,59 @@ void main() {
       );
     });
 
-    test('grandfather with siblings is not silently calculated as a simple case', () {
+    test('grandfather shares as a brother with one full brother under article 320', () {
       final result = InheritanceEngine.calculate(
         input(grandfather: true, fullBrothers: 1),
       );
 
+      expect(amountFor(result, 'الجد الصحيح'), closeTo(60, 0.001));
+      expect(amountFor(result, 'الإخوة والأخوات الأشقاء'), closeTo(60, 0.001));
+    });
+
+    test('grandfather receives residue after sisters fixed shares when no descendants exist', () {
+      final result = InheritanceEngine.calculate(
+        input(grandfather: true, fullSisters: 1),
+      );
+
+      expect(amountFor(result, 'الأخت الشقيقة'), closeTo(60, 0.001));
+      expect(amountFor(result, 'الجد الصحيح'), closeTo(60, 0.001));
+    });
+
+    test('grandfather and full sister share residue as brother and sister with one daughter', () {
+      final result = InheritanceEngine.calculate(
+        input(grandfather: true, daughters: 1, fullSisters: 1),
+      );
+
+      expect(amountFor(result, 'البنت'), closeTo(60, 0.001));
+      expect(amountFor(result, 'الجد الصحيح'), closeTo(40, 0.001));
+      expect(amountFor(result, 'الأخوات الشقيقات'), closeTo(20, 0.001));
+    });
+
+    test('grandfather is guaranteed one sixth when muqasama would reduce his share below it', () {
+      final result = InheritanceEngine.calculate(
+        input(grandfather: true, fullSisters: 11),
+      );
+
+      expect(amountFor(result, 'الجد الصحيح'), closeTo(20, 0.001));
+      expect(amountFor(result, 'الأخوات الشقيقات'), closeTo(100, 0.001));
+    });
+
+    test('grandmother without specified line is not assigned an assumed share', () {
+      final result = InheritanceEngine.calculate(input(grandmother: true));
+
       expect(result.shares, isEmpty);
-      expect(result.status, contains('خاصة'));
-      expect(result.note, contains('المادة (320)'));
+      expect(result.status, contains('استكمال البيانات'));
+      expect(result.note, contains('تحديد جهتها'));
+    });
+
+    test('paternal sister completes two thirds with one full sister', () {
+      final result = InheritanceEngine.calculate(
+        input(fullSisters: 1, paternalSisters: 1),
+      );
+
+      final full = amountFor(result, 'الأخت الشقيقة');
+      final paternal = amountFor(result, 'الأخوات لأب');
+      expect(full / paternal, closeTo(3, 0.001));
     });
 
     test('father receives fixed sixth and residue with one daughter', () {
