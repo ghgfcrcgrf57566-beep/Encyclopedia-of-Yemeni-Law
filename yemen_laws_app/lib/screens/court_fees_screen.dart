@@ -127,8 +127,12 @@ class _CourtFeesScreenState extends State<CourtFeesScreen> {
       _actionButton('احسب الرسم', _calculateValueClaim),
       if (_error != null) _errorText(),
       const SizedBox(height: 8),
-      const Text('تطبق الشرائح تصاعدياً وفق المادة (5) المعدلة. الحد الأقصى 200,000 ريال يمني للدعاوى المدنية وحدها.',
-        style: TextStyle(color: _goldLight, fontSize: 11.5, height: 1.5)),
+      Text(
+        _domain == ClaimDomain.commercial
+          ? 'في المنازعات التجارية تطبق نسبة الشريحة التي تقع فيها قيمة الدعوى على كامل القيمة وفق المادة (5/1).'
+          : 'في المنازعات المدنية والإدارية تطبق الشرائح تصاعدياً وفق المادة (5/2)، مع حد أقصى 200,000 ريال للدعاوى المدنية وحدها.',
+        style: const TextStyle(color: _goldLight, fontSize: 11.5, height: 1.5),
+      ),
     ]),
   );
 
