@@ -244,6 +244,23 @@ class InheritanceEngine {
     final hasDesc = i.sons + i.daughters + i.sonsOfSon + i.daughtersOfSon > 0;
     final hasMaleDesc = i.sons + i.sonsOfSon > 0;
     final siblingCount = i.fullBrothers + i.fullSisters + i.paternalBrothers + i.paternalSisters + i.maternalSiblings;
+    final hasFullSiblings = i.fullBrothers + i.fullSisters > 0;
+    final hasPaternalSiblings = i.paternalBrothers + i.paternalSisters > 0;
+
+    InheritanceResult unsupported(String message) => InheritanceResult(
+      shares: const [],
+      status: 'تحتاج المسألة إلى استكمال البيانات',
+      note: message,
+      steps: const ['لم تُعرض قسمة نهائية لعدم كفاية بيانات الورثة أو لوجود صورة تحتاج معالجة مستقلة.'],
+    );
+
+    // المدخل الحالي لا يميز جهة الجدة ولا درجتها أو تعدد الجدات؛ إيقاف الحساب أدق من افتراض جدة واحدة.
+    if (i.grandmother && !i.mother) {
+      return unsupported('أُدخلت جدة دون تحديد جهتها ودرجتها وعدد الجدات المستحقات. يجب تحديد أم الأم وأم الأب والجدات الأعلى، وتطبيق حجب الأقرب قبل حساب نصيبهن.');
+    }
+    if (i.grandfather && hasFullSiblings && hasPaternalSiblings) {
+      return unsupported('اجتمع الجد الصحيح مع إخوة أشقاء وإخوة لأب. يلزم تحديد مراتب الحجب والقوة بين الصنفين قبل تطبيق المادة (320)، ولذلك أُوقف الحساب منعاً لنتيجة غير موثوقة.');
+    }
 
     void add(String key, double value, String fraction, String reason) {
       if (value > 0) shares[key] = _Bucket(value, fraction, reason);
@@ -313,8 +330,13 @@ class InheritanceEngine {
       }
     }
 
-    // الأخوات الشقيقات/لأب: يحجبهن الفرع الذكر والأب، وتصبح الأخوات الشقيقات عصبة مع البنات عند عدم وجود أخ شقيق.
-    final fullBlocked = hasMaleDesc || i.father || i.grandfather;
+    // أحكام الإخوة مع الجد لا تسقطهم آلياً: المادة (320) تجعل الجد كأخ،
+    // وتضمن له السدس على الأقل؛ أما الأخوات غير المعصبات فيأخذن فروضهن والجد الباقي.
+    final grandfatherSharesWithSiblings = i.grandfather && !i.father &&
+        (i.fullBrothers + i.paternalBrothers > 0 ||
+         ((i.daughters > 0 || i.daughtersOfSon > 0) && i.fullSisters + i.paternalSisters > 0));
+    final fullBlocked = hasMaleDesc || i.father ||
+        (i.grandfather && (i.fullBrothers > 0 || grandfatherSharesWithSiblings));
     if (i.fullBrothers > 0 && !fullBlocked) {
       // يأخذون الباقي كعصبة بعد الفروض.
     } else if (i.fullSisters > 0 && !fullBlocked && i.daughters == 0 && i.daughtersOfSon == 0) {
@@ -322,10 +344,17 @@ class InheritanceEngine {
       else add('الأخوات الشقيقات (${i.fullSisters})', 2 / 3, '2/3', 'فرض الأخوات الشقيقات');
     }
 
-    final paternalBlocked = fullBlocked || i.fullBrothers > 0 || i.fullSisters >= 2;
+    final paternalBlocked = hasMaleDesc || i.father ||
+        (i.grandfather && (i.paternalBrothers > 0 || grandfatherSharesWithSiblings)) ||
+        i.fullBrothers > 0 || i.fullSisters >= 2;
     if (i.paternalSisters > 0 && !paternalBlocked && i.paternalBrothers == 0 && i.daughters == 0 && i.daughtersOfSon == 0) {
-      if (i.paternalSisters == 1) add('الأخت لأب', 1 / 2, '1/2', 'فرض الأخت لأب');
-      else add('الأخوات لأب (${i.paternalSisters})', 2 / 3, '2/3', 'فرض الأخوات لأب');
+      if (i.fullSisters == 1) {
+        add('الأخوات لأب (${i.paternalSisters})', 1 / 6, '1/6', 'تكملة الثلثين مع الأخت الشقيقة الواحدة');
+      } else if (i.paternalSisters == 1) {
+        add('الأخت لأب', 1 / 2, '1/2', 'فرض الأخت لأب');
+      } else {
+        add('الأخوات لأب (${i.paternalSisters})', 2 / 3, '2/3', 'فرض الأخوات لأب');
+      }
     }
 
     // الأم الخاصة في مسألتي زوج/أبوين أو زوجة/أبوين: ثلث الباقي لا ثلث جميع التركة.
@@ -334,7 +363,17 @@ class InheritanceEngine {
       shares['الأم'] = _Bucket((1 - spouse) / 3, '1/3 من الباقي', 'ثلث الباقي في مسألة الأبوين');
     }
 
+    // إذا كان الجد مع أخوات غير معصبات، يأخذ الباقي؛ فإن كان أقل من السدس
+    // استحق السدس فرضاً وفق المادة (320/ب)، وتطبق قاعدة العول عند تجاوز مجموع الفروض.
+    final grandfatherWithUnasabbatedSisters = i.grandfather && !i.father &&
+        i.fullBrothers == 0 && i.paternalBrothers == 0 &&
+        (i.fullSisters + i.paternalSisters > 0) &&
+        i.daughters == 0 && i.daughtersOfSon == 0;
     var fixed = shares.values.fold(0.0, (a, b) => a + b.share);
+    if (grandfatherWithUnasabbatedSisters && (1 - fixed) < (1 / 6)) {
+      add('الجد الصحيح', 1 / 6, '1/6', 'فرض الجد عند نقص الباقي عن السدس وفق المادة (320/ب).');
+      fixed = shares.values.fold(0.0, (a, b) => a + b.share);
+    }
     var remainder = 1 - fixed;
     var status = 'قسمة أصلية';
 
@@ -491,6 +530,36 @@ class InheritanceEngine {
     }
     if (i.grandfather && !i.father) {
       final old = shares['الجد الصحيح'];
+      final hasSiblingClass = i.fullBrothers + i.fullSisters + i.paternalBrothers + i.paternalSisters > 0;
+      final sistersOnlyWithoutDaughters = hasSiblingClass &&
+          i.fullBrothers == 0 && i.paternalBrothers == 0 &&
+          i.daughters == 0 && i.daughtersOfSon == 0;
+      if (sistersOnlyWithoutDaughters) {
+        if (old != null) return null; // أخذ الجد السدس فرضاً عند نقص الباقي.
+        return _Residue({'الجد الصحيح': 1}, 'الباقي للجد الصحيح تعصيباً بعد فروض الأخوات وفق المادة (320/ب).');
+      }
+      if (hasSiblingClass && (i.fullBrothers + i.paternalBrothers > 0 ||
+          i.daughters > 0 || i.daughtersOfSon > 0)) {
+        final weights = <String, int>{'الجد الصحيح': 2};
+        if (i.fullBrothers + i.fullSisters > 0) {
+          weights['الإخوة والأخوات الأشقاء (${i.fullBrothers + i.fullSisters})'] =
+              i.fullBrothers * 2 + i.fullSisters;
+        } else if (i.paternalBrothers + i.paternalSisters > 0) {
+          weights['الإخوة والأخوات لأب (${i.paternalBrothers + i.paternalSisters})'] =
+              i.paternalBrothers * 2 + i.paternalSisters;
+        }
+        final total = weights.values.fold<int>(0, (a, b) => a + b);
+        final grandfatherShare = remainder * 2 / total;
+        if (grandfatherShare < (1 / 6)) {
+          final siblingWeight = total - 2;
+          final siblingKey = weights.keys.firstWhere((key) => key != 'الجد الصحيح');
+          return _Residue({
+            'الجد الصحيح': 1,
+            siblingKey: siblingWeight,
+          }, 'أُعطي الجد السدس لئلا تنقصه المقاسمة عنه، وقُسم الباقي على الإخوة وفق المادة (320/أ).');
+        }
+        return _Residue(weights, 'قاسم الجد الإخوة والأخوات كأخ، للذكر مثل حظ الأنثيين، مع ضمان ألا ينقص نصيبه عن السدس وفق المادة (320/أ).');
+      }
       if (old != null || !hasDesc) return _Residue({'الجد الصحيح': 1}, 'الباقي للجد الصحيح تعصيباً.');
     }
     if (i.fullBrothers > 0 && !hasMaleDesc && !i.father && !i.grandfather) {
