@@ -550,13 +550,25 @@ class InheritanceEngine {
       blockedIf(i.paternalMaleCousins > 0, 'أبناء الأعمام لأب', 'محجوبون بالفرع الوارث الذكر.');
       blockedIf(i.fullBrothers > 0 || i.fullSisters > 0, 'الإخوة والأخوات الأشقاء', 'محجوبون بالفرع الوارث الذكر.');
       blockedIf(i.paternalBrothers > 0 || i.paternalSisters > 0, 'الإخوة والأخوات لأب', 'محجوبون بالفرع الوارث الذكر.');
+      blockedIf(i.fullBrotherSons > 0, 'أبناء الإخوة الأشقاء', 'محجوبون بالفرع الوارث الذكر.');
+      blockedIf(i.paternalBrotherSons > 0, 'أبناء الإخوة لأب', 'محجوبون بالفرع الوارث الذكر.');
     } else {
       if (i.father) {
         blockedIf(i.fullBrothers > 0 || i.fullSisters > 0, 'الإخوة والأخوات الأشقاء', 'محجوبون بالأب.');
         blockedIf(i.paternalBrothers > 0 || i.paternalSisters > 0, 'الإخوة والأخوات لأب', 'محجوبون بالأب.');
+        blockedIf(i.fullBrotherSons > 0, 'أبناء الإخوة الأشقاء', 'محجوبون بالأب.');
+        blockedIf(i.paternalBrotherSons > 0, 'أبناء الإخوة لأب', 'محجوبون بالأب.');
       } else {
+        blockedIf(i.fullBrotherSons > 0 && i.paternalBrotherSons > 0, 'أبناء الإخوة لأب', 'محجوبون بابن الأخ الشقيق الأقرب.');
+        if (i.grandfather) {
+          blockedIf(i.fullBrotherSons > 0, 'أبناء الإخوة الأشقاء', 'محجوبون بالجد الصحيح.');
+          blockedIf(i.paternalBrotherSons > 0, 'أبناء الإخوة لأب', 'محجوبون بالجد الصحيح.');
+        }
         if (i.fullBrothers > 0) {
           blockedIf(i.paternalBrothers > 0 || i.paternalSisters > 0, 'الإخوة والأخوات لأب', 'محجوبون بالأخ الشقيق الأقرب.');
+          blockedIf(i.fullBrotherSons > 0 || i.paternalBrotherSons > 0, 'أبناء الإخوة', 'محجوبون بالأخ الأقرب.');
+        } else if (i.paternalBrothers > 0) {
+          blockedIf(i.fullBrotherSons > 0 || i.paternalBrotherSons > 0, 'أبناء الإخوة', 'محجوبون بالأخ لأب الأقرب.');
         } else if (i.fullSisters >= 2) {
           blockedIf(i.paternalSisters > 0, 'الأخوات لأب', 'محجوبات بالأختين الشقيقتين فأكثر.');
         } else if (i.fullSisters > 0 && (i.daughters > 0 || i.daughtersOfSon > 0)) {
