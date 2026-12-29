@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'legal_sources_screen.dart';
+import 'court_fees_screen.dart';
 
 const gold = Color(0xFFD4AF6A);
 const goldLight = Color(0xFFF1D9A0);
@@ -13,6 +14,7 @@ class LegalToolsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = [
+      _Tool(Icons.receipt_long_rounded, 'حاسبة الرسوم القضائية', 'حساب الرسوم النسبية وفق شرائح المادة (5) المعدلة، والرسوم الثابتة والإعفاءات المنصوص عليها، مع إظهار السند القانوني والتنبيه للحالات التي تتطلب مراجعة.', const CourtFeesScreen(), 'وفق القانون اليمني'),
       _Tool(Icons.calendar_month_rounded, 'حاسبة المدد والمبالغ', 'حساب تاريخ بعد مدة أو نسبة من مبلغ، مع توضيح المعادلة.', const LegalCalculatorScreen(), 'حسابات'),
       _Tool(Icons.account_balance_rounded, 'دليل الإجراءات القضائية', 'قوائم تحقق لتنظيم خطوات العمل في ملف الدعوى.', const JudicialProceduresScreen(), 'دليل عملي'),
       _Tool(Icons.folder_special_rounded, 'إدارة القضايا', 'سجل محلي للقضايا والجلسات والملاحظات الخاصة.', const LegalCaseManagerScreen(), 'مساحة شخصية'),
