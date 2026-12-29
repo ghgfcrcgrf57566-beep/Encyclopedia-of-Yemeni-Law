@@ -334,7 +334,7 @@ class InheritanceEngine {
 
     // أحكام الإخوة مع الجد لا تسقطهم آلياً: المادة (320) تجعل الجد كأخ،
     // وتضمن له السدس على الأقل؛ أما الأخوات غير المعصبات فيأخذن فروضهن والجد الباقي.
-    final grandfatherSharesWithSiblings = i.grandfather && !i.father &&
+    final grandfatherSharesWithSiblings = i.grandfather && !i.father && !hasMaleDesc &&
         (i.fullBrothers + i.paternalBrothers > 0 ||
          ((i.daughters > 0 || i.daughtersOfSon > 0) && i.fullSisters + i.paternalSisters > 0));
     final fullBlocked = hasMaleDesc || i.father ||
@@ -376,7 +376,7 @@ class InheritanceEngine {
       add('الجد الصحيح', 1 / 6, '1/6', 'فرض الجد عند نقص الباقي عن السدس وفق المادة (320/ب).');
       fixed = shares.values.fold(0.0, (a, b) => a + b.share);
     }
-    final grandfatherSharesAsResiduary = i.grandfather && !i.father &&
+    final grandfatherSharesAsResiduary = i.grandfather && !i.father && !hasMaleDesc &&
         (i.fullBrothers + i.paternalBrothers > 0 ||
          ((i.daughters > 0 || i.daughtersOfSon > 0) &&
           i.fullSisters + i.paternalSisters > 0));
