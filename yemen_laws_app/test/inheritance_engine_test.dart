@@ -29,6 +29,7 @@ InheritanceInput input({
   bool hasInheritanceImpediment = false,
   bool hasDhawuAlArham = false,
   bool hasOtherUnrepresentedHeirs = false,
+  bool hasSpecialInheritanceCase = false,
 }) => InheritanceInput(
   estate: estate,
   deceasedMale: deceasedMale,
@@ -57,6 +58,7 @@ InheritanceInput input({
   hasInheritanceImpediment: hasInheritanceImpediment,
   hasDhawuAlArham: hasDhawuAlArham,
   hasOtherUnrepresentedHeirs: hasOtherUnrepresentedHeirs,
+  hasSpecialInheritanceCase: hasSpecialInheritanceCase,
 );
 
 double amountFor(InheritanceResult result, String startsWith) {
@@ -311,6 +313,15 @@ void main() {
 
       expect(result.shares, isEmpty);
       expect(result.note, contains('المواد (326)'));
+    });
+
+    test('calculation stops for pregnancy, missing heir, khuntha, or multiple-death cases', () {
+      final result = InheritanceEngine.calculate(
+        input(sons: 1, hasSpecialInheritanceCase: true),
+      );
+
+      expect(result.shares, isEmpty);
+      expect(result.note, contains('المواد (306) و(329–332)'));
     });
 
     test('calculation stops when an unrepresented heir is reported', () {
