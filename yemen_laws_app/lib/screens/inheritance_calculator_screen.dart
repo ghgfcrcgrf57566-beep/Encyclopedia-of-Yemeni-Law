@@ -35,6 +35,7 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
   bool _hasInheritanceImpediment = false;
   bool _hasDhawuAlArham = false;
   bool _hasOtherUnrepresentedHeirs = false;
+  bool _hasSpecialInheritanceCase = false;
   bool _showResult = false;
   InheritanceResult? _result;
 
@@ -78,6 +79,7 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
       hasInheritanceImpediment: _hasInheritanceImpediment,
       hasDhawuAlArham: _hasDhawuAlArham,
       hasOtherUnrepresentedHeirs: _hasOtherUnrepresentedHeirs,
+      hasSpecialInheritanceCase: _hasSpecialInheritanceCase,
     );
     setState(() {
       _result = InheritanceEngine.calculate(input);
@@ -117,6 +119,7 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
             _switch('يوجد مانع إرث لدى أحد الورثة (كالقتل أو اختلاف الدين)', _hasInheritanceImpediment, (v) => setState(() => _hasInheritanceImpediment = v)),
             _switch('يوجد ذوو أرحام غير مدخلين (كالأخوال والخالات وأولاد الأخوات)', _hasDhawuAlArham, (v) => setState(() => _hasDhawuAlArham = v)),
             _switch('يوجد وارث آخر غير موجود في الخانات', _hasOtherUnrepresentedHeirs, (v) => setState(() => _hasOtherUnrepresentedHeirs = v)),
+            _switch('توجد حالة خاصة: حمل أو مفقود أو خنثى مشكل أو وفاة متزامنة أو تعدد جهة الإرث', _hasSpecialInheritanceCase, (v) => setState(() => _hasSpecialInheritanceCase = v)),
           ]),
           _accordion('الفروع والإخوة', Icons.groups_rounded, [
             _counter('الأبناء الذكور', _sons, (v) => setState(() => _sons = v.clamp(0, 50).toInt())),
@@ -231,9 +234,9 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
 
 class InheritanceInput {
   final double estate;
-  final bool deceasedMale, husband, father, mother, grandfather, maternalGrandmother, paternalGrandmother, hasInheritanceImpediment, hasDhawuAlArham, hasOtherUnrepresentedHeirs;
+  final bool deceasedMale, husband, father, mother, grandfather, maternalGrandmother, paternalGrandmother, hasInheritanceImpediment, hasDhawuAlArham, hasOtherUnrepresentedHeirs, hasSpecialInheritanceCase;
   final int wives, sons, daughters, sonsOfSon, daughtersOfSon, fullBrothers, fullBrotherSons, paternalBrotherSons, fullSisters, paternalBrothers, paternalSisters, maternalSiblings, fullUncles, paternalUncles, fullMaleCousins, paternalMaleCousins;
-  const InheritanceInput({required this.estate, required this.deceasedMale, required this.wives, required this.husband, required this.father, required this.mother, required this.grandfather, required this.maternalGrandmother, required this.paternalGrandmother, required this.sons, required this.daughters, required this.sonsOfSon, required this.daughtersOfSon, required this.fullBrothers, required this.fullBrotherSons, required this.paternalBrotherSons, required this.fullSisters, required this.paternalBrothers, required this.paternalSisters, required this.maternalSiblings, required this.fullUncles, required this.paternalUncles, required this.fullMaleCousins, required this.paternalMaleCousins, required this.hasInheritanceImpediment, required this.hasDhawuAlArham, required this.hasOtherUnrepresentedHeirs});
+  const InheritanceInput({required this.estate, required this.deceasedMale, required this.wives, required this.husband, required this.father, required this.mother, required this.grandfather, required this.maternalGrandmother, required this.paternalGrandmother, required this.sons, required this.daughters, required this.sonsOfSon, required this.daughtersOfSon, required this.fullBrothers, required this.fullBrotherSons, required this.paternalBrotherSons, required this.fullSisters, required this.paternalBrothers, required this.paternalSisters, required this.maternalSiblings, required this.fullUncles, required this.paternalUncles, required this.fullMaleCousins, required this.paternalMaleCousins, required this.hasInheritanceImpediment, required this.hasDhawuAlArham, required this.hasOtherUnrepresentedHeirs, required this.hasSpecialInheritanceCase});
 }
 
 class HeirShare {
@@ -287,6 +290,9 @@ class InheritanceEngine {
     }
     if (i.hasDhawuAlArham) {
       return unsupported('أُشير إلى وجود ذوي أرحام، والحاسبة لم تستكمل بعد إدخال أصنافهم وترتيبهم وفق المواد (326) وما بعدها. أُوقف الرد الآلي حتى لا يُحجب حق وارث غير مدخل.');
+    }
+    if (i.hasSpecialInheritanceCase) {
+      return unsupported('توجد حالة خاصة تتعلق بالحمل أو المفقود أو الخنثى المشكل أو الوفاة المتزامنة أو تعدد جهة الإرث. يلزم تطبيق المواد (306) و(329–332) بحسب الواقعة قبل توزيع التركة.');
     }
     if (i.hasOtherUnrepresentedHeirs) {
       return unsupported('أُشير إلى وجود وارث غير ممثل في خانات الحاسبة. يجب إدخال جميع الورثة وتحديد درجاتهم قبل حساب الأنصبة.');
