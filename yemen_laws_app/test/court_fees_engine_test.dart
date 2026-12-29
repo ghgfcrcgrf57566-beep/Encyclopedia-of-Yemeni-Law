@@ -56,6 +56,14 @@ void main() {
       expect(result.feeYER, 200000);
     });
 
+    test('administrative claims apply all bands progressively without the civil cap', () {
+      final result = calculateValueBasedFee(
+        claimAmount: 100000000,
+        domain: ClaimDomain.administrative,
+      );
+      expect(result.feeYER, 550000);
+    });
+
     test('commercial claims apply the bracket percentage to the full claim value', () {
       final result = calculateValueBasedFee(
         claimAmount: 100000000,
