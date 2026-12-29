@@ -13,14 +13,23 @@ class CourtFeesScreen extends StatefulWidget {
 }
 
 class _CourtFeesScreenState extends State<CourtFeesScreen> {
+  static const _modes = [
+    'دعوى معلومة القيمة',
+    'رسم ثابت أو إجراء قضائي',
+    'تسوية إفلاس خارج المحكمة (1%)',
+    'أتعاب الأمين الرسمي على صافي الأصول',
+  ];
+
   final _amount = TextEditingController();
   final _rate = TextEditingController();
-  bool _valueClaim = true;
+  String _mode = _modes.first;
   bool _foreignCurrency = false;
   ClaimDomain _domain = ClaimDomain.civil;
   CourtFeeKind _kind = CourtFeeKind.nonValuableClaim;
   ValueBasedFeeResult? _valueResult;
   CourtFeeRule? _fixedResult;
+  double? _specialFee;
+  String? _specialLabel;
   String? _error;
 
   @override
@@ -38,17 +47,17 @@ class _CourtFeesScreenState extends State<CourtFeesScreen> {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         _intro(),
         const SizedBox(height: 14),
-        _section(title: 'نوع الحساب', child: DropdownButtonFormField<bool>(
-          value: _valueClaim,
-          items: const [
-            DropdownMenuItem(value: true, child: Text('دعوى معلومة القيمة')),
-            DropdownMenuItem(value: false, child: Text('رسم ثابت أو إجراء قضائي')),
-          ],
-          onChanged: (v) => setState(() { _valueClaim = v ?? true; _clearResult(); }),
+        _section(title: 'نوع الحساب', child: DropdownButtonFormField<String>(
+          value: _mode,
+          isExpanded: true,
+          items: _modes.map((m) => DropdownMenuItem(value: m, child: Text(m))).toList(),
+          onChanged: (v) => setState(() { _mode = v ?? _modes.first; _clearResult(); }),
         )),
         const SizedBox(height: 12),
-        if (_valueClaim) _valueClaimForm() else _fixedFeeForm(),
-        if (_valueResult != null || _fixedResult != null) ...[
+        if (_mode == _modes[0]) _valueClaimForm()
+        else if (_mode == _modes[1]) _fixedFeeForm()
+        else _bankruptcyPercentageForm(),
+        if (_valueResult != null || _fixedResult != null || _specialFee != null) ...[
           const SizedBox(height: 12),
           _resultCard(),
         ],
@@ -116,10 +125,7 @@ class _CourtFeesScreenState extends State<CourtFeesScreen> {
         ),
       const SizedBox(height: 12),
       _actionButton('احسب الرسم', _calculateValueClaim),
-      if (_error != null) Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Text(_error!, style: const TextStyle(color: Colors.redAccent)),
-      ),
+      if (_error != null) _errorText(),
       const SizedBox(height: 8),
       const Text('تطبق الشرائح تصاعدياً وفق المادة (5) المعدلة. الحد الأقصى 200,000 ريال يمني للدعاوى المدنية وحدها.',
         style: TextStyle(color: _goldLight, fontSize: 11.5, height: 1.5)),
@@ -141,6 +147,36 @@ class _CourtFeesScreenState extends State<CourtFeesScreen> {
       const SizedBox(height: 12),
       _actionButton('اعرض الرسم', _calculateFixedFee),
     ]),
+  );
+
+  Widget _bankruptcyPercentageForm() => _section(
+    title: _mode == _modes[2] ? 'قيمة الموجودات الصالحة للتوزيع' : 'صافي أصول التفليسة المحولة إلى نقود',
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      TextField(
+        controller: _amount,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: const InputDecoration(
+          labelText: 'القيمة بالريال اليمني',
+          hintText: 'أدخل قيمة الأصول',
+        ),
+        onChanged: (_) => setState(_clearResult),
+      ),
+      const SizedBox(height: 12),
+      _actionButton('احسب الرسم', _calculateBankruptcyFee),
+      if (_error != null) _errorText(),
+      const SizedBox(height: 8),
+      Text(
+        _mode == _modes[2]
+          ? 'المادة (15/2/ك): نسبة 1% من قيمة الموجودات المقدرة صالحة للتوزيع على الدائنين غير المضمونين عند إقرار التصالح أو التسوية خارج المحكمة.'
+          : 'المادة (15/2/ل): يحسب الرسم النسبي على صافي الموجودات التي تحولت إلى نقود بعد خصم ما يدفع للدائنين المضمونة ديونهم.',
+        style: const TextStyle(color: _goldLight, fontSize: 11.5, height: 1.5),
+      ),
+    ]),
+  );
+
+  Widget _errorText() => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Text(_error!, style: const TextStyle(color: Colors.redAccent)),
   );
 
   Widget _actionButton(String label, VoidCallback action) => SizedBox(
@@ -182,9 +218,31 @@ class _CourtFeesScreenState extends State<CourtFeesScreen> {
     setState(() { _clearResult(); _fixedResult = ruleFor(_kind); });
   }
 
+  void _calculateBankruptcyFee() {
+    setState(() {
+      _clearResult();
+      final amount = _parseNumber(_amount.text);
+      if (amount == null || amount < 0) {
+        _error = 'أدخل قيمة أصول صحيحة غير سالبة.';
+        return;
+      }
+      if (_mode == _modes[2]) {
+        _specialFee = calculateBankruptcySettlementDistributionFee(
+          distributableAssetsYER: amount,
+        );
+        _specialLabel = 'رسم 1% وفق المادة (15/2/ك).';
+      } else {
+        _specialFee = calculateBankruptcyOfficialTrusteeFee(netAssetsYER: amount);
+        _specialLabel = 'الرسم النسبي وفق المادة (15/2/ل) والمواد (5) و(6).';
+      }
+    });
+  }
+
   void _clearResult() {
     _valueResult = null;
     _fixedResult = null;
+    _specialFee = null;
+    _specialLabel = null;
     _error = null;
   }
 
@@ -221,6 +279,16 @@ class _CourtFeesScreenState extends State<CourtFeesScreen> {
         ],
       ));
     }
+    if (_specialFee != null) {
+      return _section(title: 'نتيجة حساب رسوم الإفلاس', child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_money(_specialFee!) + ' ريال يمني',
+            style: const TextStyle(color: _goldLight, fontSize: 25, fontWeight: FontWeight.w900)),
+          Text(_specialLabel ?? ''),
+        ],
+      ));
+    }
     final r = _fixedResult!;
     return _section(
       title: r.exempt ? 'إعفاء أو عدم استحقاق رسم جديد' : 'الرسم المحدد',
@@ -250,7 +318,7 @@ class _CourtFeesScreenState extends State<CourtFeesScreen> {
   Widget _legalNotice() => Padding(
     padding: const EdgeInsets.only(top: 16, bottom: 24),
     child: Text(
-      'تنبيه: الحاسبة أداة تقديرية وليست إيصالاً رسمياً. لا تحسم وحدها الطلبات المتعددة أو المنازعات الحسابية أو تقدير العقارات والمنقولات أو الإعفاءات التي تتطلب قرار المحكمة. تراعى المواد (7) و(8) و(12) و(29) و(33) بحسب ظروف كل دعوى.',
+      'تنبيه: الحاسبة أداة تقديرية وليست إيصالاً رسمياً. لا تحسم وحدها الطلبات المتعددة أو المنازعات الحسابية أو تقدير العقارات والمنقولات أو الإعفاءات التي تتطلب قرار المحكمة. تراعى المواد (7) و(8) و(11) و(12) و(29) و(33) و(34) بحسب ظروف الدعوى. ولا تمثل نسبة صندوق دعم القضاء (30%) رسماً إضافياً على المكلف.',
       style: TextStyle(color: Colors.orange.shade200, fontSize: 11.5, height: 1.6),
     ),
   );
