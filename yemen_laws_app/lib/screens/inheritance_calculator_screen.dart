@@ -303,7 +303,6 @@ class InheritanceEngine {
     }
 
     if (i.grandmother && i.mother) notes.add('الجدة محجوبة بوجود الأم.');
-    if (i.grandmother && !i.mother) add('الجدة', 1 / 6, '1/6', 'فرض الجدة');
 
     // الإخوة لأم: يحجبون بالفرع الوارث وبالأب/الجد.
     if (i.maternalSiblings > 0 && !hasDesc && !i.father && !i.grandfather) {
@@ -501,23 +500,32 @@ class InheritanceEngine {
     void blockedIf(bool condition, String name, String reason) {
       if (condition) blocked.add(HeirShare('$name — $reason', 'محجوب', 0));
     }
-    if (i.sons > 0) {
-      blockedIf(i.fullUncles > 0, 'العم الشقيق', 'محجوب بالابن الذكر.');
-      blockedIf(i.paternalUncles > 0, 'العم لأب', 'محجوب بالابن الذكر.');
-      blockedIf(i.fullMaleCousins > 0, 'ابن العم الشقيق', 'محجوب بالابن الذكر.');
-      blockedIf(i.paternalMaleCousins > 0, 'ابن العم لأب', 'محجوب بالابن الذكر.');
-      blockedIf(i.fullBrothers > 0, 'الإخوة الأشقاء', 'محجوبون بالابن الذكر.');
-      blockedIf(i.paternalBrothers > 0, 'الإخوة لأب', 'محجوبون بالابن الذكر.');
+    if (hasMaleDesc) {
+      blockedIf(i.fullUncles > 0, 'الأعمام الأشقاء', 'محجوبون بالفرع الوارث الذكر.');
+      blockedIf(i.paternalUncles > 0, 'الأعمام لأب', 'محجوبون بالفرع الوارث الذكر.');
+      blockedIf(i.fullMaleCousins > 0, 'أبناء الأعمام الأشقاء', 'محجوبون بالفرع الوارث الذكر.');
+      blockedIf(i.paternalMaleCousins > 0, 'أبناء الأعمام لأب', 'محجوبون بالفرع الوارث الذكر.');
+      blockedIf(i.fullBrothers > 0 || i.fullSisters > 0, 'الإخوة والأخوات الأشقاء', 'محجوبون بالفرع الوارث الذكر.');
+      blockedIf(i.paternalBrothers > 0 || i.paternalSisters > 0, 'الإخوة والأخوات لأب', 'محجوبون بالفرع الوارث الذكر.');
     } else {
-      blockedIf(i.fullUncles > 0 && (i.father || i.grandfather), 'العم الشقيق', 'محجوب بالأب أو الجد الصحيح.');
-      blockedIf(i.paternalUncles > 0 && (i.father || i.grandfather || i.fullUncles > 0), 'العم لأب', 'محجوب بالأب أو الجد الصحيح أو العم الشقيق.');
-      blockedIf(i.fullMaleCousins > 0 && (i.father || i.grandfather || i.fullUncles > 0), 'ابن العم الشقيق', 'محجوب بمن هو أقرب منه من العصبات.');
-      blockedIf(i.paternalMaleCousins > 0 && (i.father || i.grandfather || i.fullUncles > 0 || i.fullMaleCousins > 0 || i.paternalUncles > 0), 'ابن العم لأب', 'محجوب بمن هو أقرب منه من العصبات.');
+      if (i.father) {
+        blockedIf(i.fullBrothers > 0 || i.fullSisters > 0, 'الإخوة والأخوات الأشقاء', 'محجوبون بالأب.');
+        blockedIf(i.paternalBrothers > 0 || i.paternalSisters > 0, 'الإخوة والأخوات لأب', 'محجوبون بالأب.');
+      } else {
+        if (i.fullBrothers > 0) {
+          blockedIf(i.paternalBrothers > 0 || i.paternalSisters > 0, 'الإخوة والأخوات لأب', 'محجوبون بالأخ الشقيق الأقرب.');
+        } else if (i.fullSisters >= 2) {
+          blockedIf(i.paternalSisters > 0, 'الأخوات لأب', 'محجوبات بالأختين الشقيقتين فأكثر.');
+        } else if (i.fullSisters > 0 && (i.daughters > 0 || i.daughtersOfSon > 0)) {
+          blockedIf(i.paternalBrothers > 0 || i.paternalSisters > 0, 'الإخوة والأخوات لأب', 'محجوبون بالأخت الشقيقة العاصبة مع الغير.');
+        }
+      }
+      blockedIf(i.fullUncles > 0 && (i.father || i.grandfather || i.fullBrothers > 0 || i.paternalBrothers > 0), 'الأعمام الأشقاء', 'محجوبون بعاصب أقرب.');
+      blockedIf(i.paternalUncles > 0 && (i.father || i.grandfather || i.fullUncles > 0 || i.fullBrothers > 0 || i.paternalBrothers > 0), 'الأعمام لأب', 'محجوبون بعاصب أقرب.');
+      blockedIf(i.fullMaleCousins > 0 && (i.father || i.grandfather || i.fullUncles > 0 || i.paternalUncles > 0 || i.fullBrothers > 0 || i.paternalBrothers > 0), 'أبناء الأعمام الأشقاء', 'محجوبون بعاصب أقرب.');
+      blockedIf(i.paternalMaleCousins > 0 && (i.father || i.grandfather || i.fullUncles > 0 || i.paternalUncles > 0 || i.fullMaleCousins > 0 || i.fullBrothers > 0 || i.paternalBrothers > 0), 'أبناء الأعمام لأب', 'محجوبون بعاصب أقرب.');
     }
-    if (i.father || i.grandfather) {
-      blockedIf(i.fullBrothers > 0, 'الإخوة الأشقاء', 'محجوبون بالأب أو الجد الصحيح.');
-      blockedIf(i.paternalBrothers > 0, 'الإخوة لأب', 'محجوبون بالأب أو الجد الصحيح.');
-    }
+    blockedIf(i.grandfather && i.father, 'الجد الصحيح', 'محجوب بالأب.');
     if (i.mother) blockedIf(i.grandmother, 'الجدة', 'محجوبة بالأم.');
     if (i.maternalSiblings > 0 && (hasDesc || i.father || i.grandfather)) {
       blockedIf(true, 'الإخوة والأخوات لأم', 'محجوبون بالفرع الوارث أو الأصل الذكر.');
