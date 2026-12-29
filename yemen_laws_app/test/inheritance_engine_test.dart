@@ -114,7 +114,7 @@ void main() {
 
       expect(amountFor(result, 'الأبناء والبنات'), closeTo(120, 0.001));
       expect(
-        result.shares.any((share) => share.heir.startsWith('العم الشقيق') && share.amount == 0),
+        result.shares.any((share) => share.heir.startsWith('الأعمام الأشقاء') && share.amount == 0),
         isTrue,
       );
     });
@@ -154,7 +154,7 @@ void main() {
 
       expect(amountFor(result, 'البنت'), closeTo(60, 0.001));
       expect(amountFor(result, 'الجد الصحيح'), closeTo(40, 0.001));
-      expect(amountFor(result, 'الأخوات الشقيقات'), closeTo(20, 0.001));
+      expect(amountFor(result, 'الإخوة والأخوات الأشقاء'), closeTo(20, 0.001));
     });
 
     test('grandfather is guaranteed one sixth when sharing with many brothers would reduce it', () {
