@@ -434,6 +434,23 @@ class InheritanceEngine {
       }
     }
 
+    // تحديث كسر كل وارث بعد العول أو الرد؛ لا نعرض الفرض الأصلي إذا تغير نصيبه.
+    String exactFraction(double value) {
+      if (value.abs() < 0.0000001) return '0';
+      for (var denominator = 1; denominator <= 10000; denominator++) {
+        final numerator = (value * denominator).round();
+        if ((value - numerator / denominator).abs() < 0.0000000001) {
+          int gcd(int a, int b) => b == 0 ? a : gcd(b, a % b);
+          final divisor = gcd(numerator.abs(), denominator);
+          return '${numerator ~/ divisor}/${denominator ~/ divisor}';
+        }
+      }
+      return '${(value * 100).toStringAsFixed(3)}%';
+    }
+    for (final bucket in shares.values) {
+      bucket.fraction = exactFraction(bucket.share);
+    }
+
     // عرض الحجب بعد الحساب فقط: لا نخفي أي وارث أثناء الإدخال.
     final output = <HeirShare>[];
 
