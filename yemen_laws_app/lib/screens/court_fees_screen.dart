@@ -226,7 +226,7 @@ class _CourtFeesScreenState extends State<CourtFeesScreen> {
     setState(() {
       _clearResult();
       final amount = _parseNumber(_amount.text);
-      if (amount == null || amount < 0) {
+      if (amount == null || !amount.isFinite || amount < 0) {
         _error = 'أدخل قيمة أصول صحيحة غير سالبة.';
         return;
       }
