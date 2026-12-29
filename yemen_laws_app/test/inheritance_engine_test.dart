@@ -87,6 +87,27 @@ void main() {
       expect(amountFor(result, 'الأعمام لأب'), 0);
     });
 
+    test('paternal uncle receives residue when no full uncle or nearer agnate exists', () {
+      final result = InheritanceEngine.calculate(input(paternalUncles: 1));
+
+      expect(amountFor(result, 'الأعمام لأب'), closeTo(120, 0.001));
+    });
+
+    test('full paternal-line cousin receives residue after uncles are absent', () {
+      final result = InheritanceEngine.calculate(input(fullMaleCousins: 1));
+
+      expect(amountFor(result, 'أبناء الأعمام الأشقاء'), closeTo(120, 0.001));
+    });
+
+    test('paternal cousin receives residue only after full cousin is absent', () {
+      final result = InheritanceEngine.calculate(
+        input(fullMaleCousins: 1, paternalMaleCousins: 1),
+      );
+
+      expect(amountFor(result, 'أبناء الأعمام الأشقاء'), closeTo(120, 0.001));
+      expect(amountFor(result, 'أبناء الأعمام لأب'), 0);
+    });
+
     test('son excludes uncle from residue', () {
       final result = InheritanceEngine.calculate(input(sons: 1, fullUncles: 1));
 
