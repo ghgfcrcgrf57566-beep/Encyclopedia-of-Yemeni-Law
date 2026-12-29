@@ -26,6 +26,8 @@ InheritanceInput input({
   int paternalUncles = 0,
   int fullMaleCousins = 0,
   int paternalMaleCousins = 0,
+  bool hasInheritanceImpediment = false,
+  bool hasDhawuAlArham = false,
 }) => InheritanceInput(
   estate: estate,
   deceasedMale: deceasedMale,
@@ -51,6 +53,8 @@ InheritanceInput input({
   paternalUncles: paternalUncles,
   fullMaleCousins: fullMaleCousins,
   paternalMaleCousins: paternalMaleCousins,
+  hasInheritanceImpediment: hasInheritanceImpediment,
+  hasDhawuAlArham: hasDhawuAlArham,
 );
 
 double amountFor(InheritanceResult result, String startsWith) {
@@ -287,6 +291,24 @@ void main() {
       expect(result.shares, isEmpty);
       expect(result.status, contains('استكمال البيانات'));
       expect(result.note, contains('المادة (313)'));
+    });
+
+    test('calculation stops when an inheritance impediment is reported', () {
+      final result = InheritanceEngine.calculate(
+        input(sons: 1, hasInheritanceImpediment: true),
+      );
+
+      expect(result.shares, isEmpty);
+      expect(result.note, contains('المواد (304–306)'));
+    });
+
+    test('calculation stops when distant kindred are reported', () {
+      final result = InheritanceEngine.calculate(
+        input(daughters: 1, hasDhawuAlArham: true),
+      );
+
+      expect(result.shares, isEmpty);
+      expect(result.note, contains('المواد (326)'));
     });
 
     test('calculation is refused when no heirs are entered', () {
