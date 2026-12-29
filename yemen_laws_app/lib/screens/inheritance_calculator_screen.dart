@@ -249,6 +249,10 @@ class InheritanceEngine {
     final grandfatherSharesWithSiblings = i.grandfather && !i.father && !hasMaleDesc &&
         (i.fullBrothers + i.paternalBrothers > 0 ||
          ((i.daughters > 0 || i.daughtersOfSon > 0) && i.fullSisters + i.paternalSisters > 0));
+    final hasAnyHeir = i.wives > 0 || i.husband || i.father || i.mother ||
+        i.grandfather || i.grandmother || hasDesc || siblingCount > 0 ||
+        i.fullUncles > 0 || i.paternalUncles > 0 ||
+        i.fullMaleCousins > 0 || i.paternalMaleCousins > 0;
 
     InheritanceResult unsupported(String message) => InheritanceResult(
       shares: const [],
@@ -256,6 +260,13 @@ class InheritanceEngine {
       note: message,
       steps: const ['لم تُعرض قسمة نهائية لعدم كفاية بيانات الورثة أو لوجود صورة تحتاج معالجة مستقلة.'],
     );
+
+    if (!hasAnyHeir) {
+      return unsupported('لم يتم إدخال أي وارث. أدخل جميع الورثة الموجودين قبل حساب التركة.');
+    }
+    if ((i.deceasedMale && i.husband) || (!i.deceasedMale && i.wives > 0)) {
+      return unsupported('بيانات الزوج أو الزوجات لا تتفق مع جنس المتوفى. صحح بيانات المتوفى والزوج قبل الحساب.');
+    }
 
     // المدخل الحالي لا يميز جهة الجدة ولا درجتها أو تعدد الجدات؛ إيقاف الحساب أدق من افتراض جدة واحدة.
     if (i.grandmother && !i.mother) {
@@ -360,6 +371,13 @@ class InheritanceEngine {
         (i.fullSisters + i.paternalSisters > 0) &&
         i.daughters == 0 && i.daughtersOfSon == 0;
     var fixed = shares.values.fold(0.0, (a, b) => a + b.share);
+    // المسألة المشتركة: إذا استغرقت الفروض التركة مع الإخوة لأم وأخ شقيق،
+    // نصت المادة (313) على مشاركة الأخ الشقيق لهم في الثلث.
+    if (i.maternalSiblings > 0 && i.fullBrothers > 0 &&
+        !hasDesc && !i.father && i.mother && (i.husband || i.wives > 0) &&
+        fixed >= 0.999999) {
+      return unsupported('هذه صورة المسألة المشتركة المنصوص عليها في المادة (313)؛ يشترك الأخ الشقيق مع الإخوة لأم في الثلث عند استغراق الفروض التركة. لم تُنفذ المشاركة آلياً بعد، لذلك أُوقف الحساب حتى لا تُعرض قسمة خاطئة.');
+    }
     if (grandfatherWithUnasabbatedSisters && (1 - fixed) < (1 / 6)) {
       add('الجد الصحيح', 1 / 6, '1/6', 'فرض الجد عند نقص الباقي عن السدس وفق المادة (320/ب).');
       fixed = shares.values.fold(0.0, (a, b) => a + b.share);
