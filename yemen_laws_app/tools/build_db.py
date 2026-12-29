@@ -28,12 +28,24 @@ HEADING_PATTERNS = [
     (re.compile(r"^(الفصل|فصل)\b(.*)$"), 4, "فصل"),
 ]
 
+# يدعم الأرقام العربية/الهندية وعناوين المواد التي أضاف محرر Word
+# حولها علامات Markdown مثل: مادة****(701) ****نص المادة.
+ARTICLE_NUMBER = r"([0-9٠-٩۰-۹]+(?:\s*مكرر)?)"
 ARTICLE_PATTERN = re.compile(
-    r"^(?:ال)?ماد[ةه]\s*\(\s*(\d+(?:\s*مكرر)?)\s*\)\s*[:\-\.]?\s*(.*)$"
+    rf"^(?:ال)?ماد[ةه]\s*(?:\*{{1,4}}\s*)*\(\s*{ARTICLE_NUMBER}\s*\)"
+    rf"\s*(?:\*{{1,4}}\s*)*[:\-\.]?\s*(.*)$"
 )
 ARTICLE_START_PATTERN = re.compile(
-    r"(?:^|\s)(?:ال)?ماد[ةه]\s*\(\s*\d+(?:\s*مكرر)?\s*\)"
+    rf"(?:^|\s)(?:ال)?ماد[ةه]\s*(?:\*{{1,4}}\s*)*"
+    rf"\(\s*[0-9٠-٩۰-۹]+(?:\s*مكرر)?\s*\)"
 )
+
+ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+
+
+def normalize_article_number(value: str) -> str:
+    """توحيد الأرقام دون تغيير لاحقة (مكرر)."""
+    return value.translate(ARABIC_DIGITS).strip()
 
 
 def clean_text(raw: str) -> str:
@@ -136,7 +148,7 @@ def append_article_chunks(target, text: str):
             continue
         body = article.group(2).strip()
         target["articles"].append({
-            "number": article.group(1).strip(),
+            "number": normalize_article_number(article.group(1)),
             "body": body,
         })
     return True
@@ -413,6 +425,31 @@ def build(src_dir: str, out_path: str, base_db: str | None = None):
         print(f"     -> {count} مادة")
         if count == 0:
             print(f"     تحذير: لم يتم استخراج أي مادة من {filename}", file=sys.stderr)
+
+        # فحوص جودة تمنع تمرير سجلات فارغة أو أرقام مكررة/نصوص بديلة بصمت.
+        cur.execute(
+            "SELECT number, body FROM mawad WHERE law_id=? ORDER BY order_num",
+            (law_id,),
+        )
+        imported_articles = cur.fetchall()
+        empty_numbers = [number for number, body in imported_articles if not (body or "").strip()]
+        seen_numbers = set()
+        duplicate_numbers = []
+        for number, _body in imported_articles:
+            normalized = normalize_article_number(str(number or ""))
+            if normalized in seen_numbers:
+                duplicate_numbers.append(normalized)
+            seen_numbers.add(normalized)
+        placeholder_numbers = [
+            number for number, body in imported_articles
+            if re.search(r"(?:×{2,}|\\bX{3,}\\b|TODO|PLACEHOLDER)", body or "", re.IGNORECASE)
+        ]
+        if empty_numbers:
+            print(f"     تحذير: {len(empty_numbers)} مادة بلا متن: {empty_numbers[:20]}", file=sys.stderr)
+        if duplicate_numbers:
+            print(f"     تحذير: أرقام مواد مكررة: {duplicate_numbers[:20]}", file=sys.stderr)
+        if placeholder_numbers:
+            print(f"     تحذير: مواد تحتوي علامات/نصوصًا بديلة: {placeholder_numbers[:20]}", file=sys.stderr)
 
     conn.commit()
     conn.execute("INSERT INTO mawad_fts(mawad_fts) VALUES ('rebuild')")
