@@ -127,6 +127,16 @@ void main() {
       expect(amountFor(result, 'الإخوة والأخوات الأشقاء'), closeTo(60, 0.001));
     });
 
+    test('male descendant receives residue while grandfather takes one sixth', () {
+      final result = InheritanceEngine.calculate(
+        input(grandfather: true, sons: 1, fullBrothers: 1),
+      );
+
+      expect(amountFor(result, 'الجد الصحيح'), closeTo(20, 0.001));
+      expect(amountFor(result, 'الأبناء والبنات'), closeTo(100, 0.001));
+      expect(amountFor(result, 'الإخوة والأخوات الأشقاء'), 0);
+    });
+
     test('grandfather receives residue after sisters fixed shares when no descendants exist', () {
       final result = InheritanceEngine.calculate(
         input(grandfather: true, fullSisters: 1),
