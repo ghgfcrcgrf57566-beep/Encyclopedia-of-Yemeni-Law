@@ -442,7 +442,7 @@ def build(src_dir: str, out_path: str, base_db: str | None = None):
             seen_numbers.add(normalized)
         placeholder_numbers = [
             number for number, body in imported_articles
-            if re.search(r"(?:×{2,}|\\bX{3,}\\b|TODO|PLACEHOLDER)", body or "", re.IGNORECASE)
+            if re.search(r"(?:×{2,}|\bX{3,}\b|TODO|PLACEHOLDER)", body or "", re.IGNORECASE)
         ]
         if empty_numbers:
             print(f"     تحذير: {len(empty_numbers)} مادة بلا متن: {empty_numbers[:20]}", file=sys.stderr)
