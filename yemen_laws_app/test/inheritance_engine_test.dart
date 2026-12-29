@@ -16,6 +16,8 @@ InheritanceInput input({
   int sonsOfSon = 0,
   int daughtersOfSon = 0,
   int fullBrothers = 0,
+  int fullBrotherSons = 0,
+  int paternalBrotherSons = 0,
   int fullSisters = 0,
   int paternalBrothers = 0,
   int paternalSisters = 0,
@@ -39,6 +41,8 @@ InheritanceInput input({
   sonsOfSon: sonsOfSon,
   daughtersOfSon: daughtersOfSon,
   fullBrothers: fullBrothers,
+  fullBrotherSons: fullBrotherSons,
+  paternalBrotherSons: paternalBrotherSons,
   fullSisters: fullSisters,
   paternalBrothers: paternalBrothers,
   paternalSisters: paternalSisters,
@@ -94,6 +98,34 @@ void main() {
       final result = InheritanceEngine.calculate(input(paternalUncles: 1));
 
       expect(amountFor(result, 'الأعمام لأب'), closeTo(120, 0.001));
+    });
+
+    test('son of full brother takes residue before uncles and paternal brother sons', () {
+      final result = InheritanceEngine.calculate(
+        input(fullBrotherSons: 1, paternalBrotherSons: 1, fullUncles: 1),
+      );
+
+      expect(amountFor(result, 'أبناء الإخوة الأشقاء'), closeTo(120, 0.001));
+      expect(
+        result.shares.any((share) => share.heir.startsWith('أبناء الإخوة لأب') && share.amount == 0),
+        isTrue,
+      );
+      expect(
+        result.shares.any((share) => share.heir.startsWith('الأعمام الأشقاء') && share.amount == 0),
+        isTrue,
+      );
+    });
+
+    test('son of paternal brother takes residue before uncles when no full brother son exists', () {
+      final result = InheritanceEngine.calculate(
+        input(paternalBrotherSons: 1, fullUncles: 1),
+      );
+
+      expect(amountFor(result, 'أبناء الإخوة لأب'), closeTo(120, 0.001));
+      expect(
+        result.shares.any((share) => share.heir.startsWith('الأعمام الأشقاء') && share.amount == 0),
+        isTrue,
+      );
     });
 
     test('full paternal-line cousin receives residue after uncles are absent', () {
