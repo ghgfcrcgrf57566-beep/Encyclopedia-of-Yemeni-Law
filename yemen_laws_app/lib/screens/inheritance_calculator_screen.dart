@@ -15,7 +15,8 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
   int _father = 0;
   int _mother = 0;
   int _grandfather = 0;
-  int _grandmother = 0;
+  int _maternalGrandmother = 0;
+  int _paternalGrandmother = 0;
   int _sons = 0;
   int _daughters = 0;
   int _sonsOfSon = 0;
@@ -52,7 +53,8 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
       father: _father > 0,
       mother: _mother > 0,
       grandfather: _grandfather > 0,
-      grandmother: _grandmother > 0,
+      maternalGrandmother: _maternalGrandmother > 0,
+      paternalGrandmother: _paternalGrandmother > 0,
       sons: _sons,
       daughters: _daughters,
       sonsOfSon: _sonsOfSon,
@@ -98,7 +100,8 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
             _counter('الأب', _father, (v) => setState(() => _father = v.clamp(0, 1).toInt())),
             _counter('الأم', _mother, (v) => setState(() => _mother = v.clamp(0, 1).toInt())),
             _counter('الجد الصحيح', _grandfather, (v) => setState(() => _grandfather = v.clamp(0, 1).toInt())),
-            _counter('الجدة', _grandmother, (v) => setState(() => _grandmother = v.clamp(0, 1).toInt())),
+            _counter('أم الأم (الجدة من جهة الأم)', _maternalGrandmother, (v) => setState(() => _maternalGrandmother = v.clamp(0, 1).toInt())),
+            _counter('أم الأب (الجدة من جهة الأب)', _paternalGrandmother, (v) => setState(() => _paternalGrandmother = v.clamp(0, 1).toInt())),
           ]),
           _accordion('الفروع والإخوة', Icons.groups_rounded, [
             _counter('الأبناء الذكور', _sons, (v) => setState(() => _sons = v.clamp(0, 50).toInt())),
@@ -211,9 +214,9 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
 
 class InheritanceInput {
   final double estate;
-  final bool deceasedMale, husband, father, mother, grandfather, grandmother;
+  final bool deceasedMale, husband, father, mother, grandfather, maternalGrandmother, paternalGrandmother;
   final int wives, sons, daughters, sonsOfSon, daughtersOfSon, fullBrothers, fullSisters, paternalBrothers, paternalSisters, maternalSiblings, fullUncles, paternalUncles, fullMaleCousins, paternalMaleCousins;
-  const InheritanceInput({required this.estate, required this.deceasedMale, required this.wives, required this.husband, required this.father, required this.mother, required this.grandfather, required this.grandmother, required this.sons, required this.daughters, required this.sonsOfSon, required this.daughtersOfSon, required this.fullBrothers, required this.fullSisters, required this.paternalBrothers, required this.paternalSisters, required this.maternalSiblings, required this.fullUncles, required this.paternalUncles, required this.fullMaleCousins, required this.paternalMaleCousins});
+  const InheritanceInput({required this.estate, required this.deceasedMale, required this.wives, required this.husband, required this.father, required this.mother, required this.grandfather, required this.maternalGrandmother, required this.paternalGrandmother, required this.sons, required this.daughters, required this.sonsOfSon, required this.daughtersOfSon, required this.fullBrothers, required this.fullSisters, required this.paternalBrothers, required this.paternalSisters, required this.maternalSiblings, required this.fullUncles, required this.paternalUncles, required this.fullMaleCousins, required this.paternalMaleCousins});
 }
 
 class HeirShare {
@@ -250,7 +253,7 @@ class InheritanceEngine {
         (i.fullBrothers + i.paternalBrothers > 0 ||
          ((i.daughters > 0 || i.daughtersOfSon > 0) && i.fullSisters + i.paternalSisters > 0));
     final hasAnyHeir = i.wives > 0 || i.husband || i.father || i.mother ||
-        i.grandfather || i.grandmother || hasDesc || siblingCount > 0 ||
+        i.grandfather || i.maternalGrandmother || i.paternalGrandmother || hasDesc || siblingCount > 0 ||
         i.fullUncles > 0 || i.paternalUncles > 0 ||
         i.fullMaleCousins > 0 || i.paternalMaleCousins > 0;
 
@@ -268,11 +271,7 @@ class InheritanceEngine {
       return unsupported('بيانات الزوج أو الزوجات لا تتفق مع جنس المتوفى. صحح بيانات المتوفى والزوج قبل الحساب.');
     }
 
-    // المدخل الحالي لا يميز جهة الجدة ولا درجتها أو تعدد الجدات؛ إيقاف الحساب أدق من افتراض جدة واحدة.
-    if (i.grandmother && !i.mother) {
-      return unsupported('أُدخلت جدة دون تحديد جهتها ودرجتها وعدد الجدات المستحقات. يجب تحديد أم الأم وأم الأب والجدات الأعلى، وتطبيق حجب الأقرب قبل حساب نصيبهن.');
-    }
-    if (i.grandfather && hasFullSiblings && hasPaternalSiblings) {
+     if (i.grandfather && hasFullSiblings && hasPaternalSiblings) {
       return unsupported('اجتمع الجد الصحيح مع إخوة أشقاء وإخوة لأب. يلزم تحديد مراتب الحجب والقوة بين الصنفين قبل تطبيق المادة (320)، ولذلك أُوقف الحساب منعاً لنتيجة غير موثوقة.');
     }
 
@@ -302,7 +301,15 @@ class InheritanceEngine {
       }
     }
 
-    if (i.grandmother && i.mother) notes.add('الجدة محجوبة بوجود الأم.');
+    final eligibleGrandmothers = <String>[];
+    if (i.maternalGrandmother && !i.mother) eligibleGrandmothers.add('أم الأم');
+    if (i.paternalGrandmother && !i.mother && !i.father) eligibleGrandmothers.add('أم الأب');
+    if (eligibleGrandmothers.isNotEmpty) {
+      add('الجدات (${eligibleGrandmothers.length})', 1 / 6, '1/6', 'فرض الجدة أو الجدات المستحقات مجتمعـات.');
+      notes.add('احتُسبت الجدات من جهة الأم والأب بحسب المدخلات؛ لا تشمل هذه الشاشة الجدات الأعلى من الدرجة الأولى.');
+    }
+    if (i.mother && (i.maternalGrandmother || i.paternalGrandmother)) notes.add('الجدات محجوبات بوجود الأم.');
+    if (i.father && i.paternalGrandmother && !i.mother) notes.add('أم الأب محجوبة بوجود الأب، ولا يؤثر ذلك في استحقاق أم الأم إن أُدخلت.');
 
     // الإخوة لأم: يحجبون بالفرع الوارث وبالأب/الجد.
     if (i.maternalSiblings > 0 && !hasDesc && !i.father && !i.grandfather) {
@@ -456,6 +463,10 @@ class InheritanceEngine {
 
     List<String> individualDetails(String name, double totalAmount) {
       String money(double value) => '${value.toStringAsFixed(2)} ريال';
+      if (name.startsWith('الجدات (') && eligibleGrandmothers.isNotEmpty) {
+        final each = totalAmount / eligibleGrandmothers.length;
+        return eligibleGrandmothers.map((name) => '$name: ${money(each)}').toList();
+      }
       if (i.deceasedMale && name.startsWith('الزوجات (') && i.wives > 0) {
         final each = totalAmount / i.wives;
         return List.generate(i.wives, (index) => 'الزوجة ${index + 1}: ${money(each)}');
@@ -543,7 +554,11 @@ class InheritanceEngine {
       blockedIf(i.paternalMaleCousins > 0 && (i.father || i.grandfather || i.fullUncles > 0 || i.paternalUncles > 0 || i.fullMaleCousins > 0 || i.fullBrothers > 0 || i.paternalBrothers > 0), 'أبناء الأعمام لأب', 'محجوبون بعاصب أقرب.');
     }
     blockedIf(i.grandfather && i.father, 'الجد الصحيح', 'محجوب بالأب.');
-    if (i.mother) blockedIf(i.grandmother, 'الجدة', 'محجوبة بالأم.');
+    if (i.mother && (i.maternalGrandmother || i.paternalGrandmother)) {
+      blockedIf(true, 'الجدات', 'محجوبات بالأم.');
+    } else if (i.father && i.paternalGrandmother) {
+      blockedIf(true, 'أم الأب', 'محجوبة بالأب.');
+    }
     if (i.maternalSiblings > 0 && (hasDesc || i.father || i.grandfather)) {
       blockedIf(true, 'الإخوة والأخوات لأم', 'محجوبون بالفرع الوارث أو الأصل الذكر.');
     }
