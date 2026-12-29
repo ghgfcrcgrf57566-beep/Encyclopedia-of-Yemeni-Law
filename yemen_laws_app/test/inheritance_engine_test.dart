@@ -28,6 +28,7 @@ InheritanceInput input({
   int paternalMaleCousins = 0,
   bool hasInheritanceImpediment = false,
   bool hasDhawuAlArham = false,
+  bool hasOtherUnrepresentedHeirs = false,
 }) => InheritanceInput(
   estate: estate,
   deceasedMale: deceasedMale,
@@ -55,6 +56,7 @@ InheritanceInput input({
   paternalMaleCousins: paternalMaleCousins,
   hasInheritanceImpediment: hasInheritanceImpediment,
   hasDhawuAlArham: hasDhawuAlArham,
+  hasOtherUnrepresentedHeirs: hasOtherUnrepresentedHeirs,
 );
 
 double amountFor(InheritanceResult result, String startsWith) {
@@ -309,6 +311,15 @@ void main() {
 
       expect(result.shares, isEmpty);
       expect(result.note, contains('المواد (326)'));
+    });
+
+    test('calculation stops when an unrepresented heir is reported', () {
+      final result = InheritanceEngine.calculate(
+        input(sons: 1, hasOtherUnrepresentedHeirs: true),
+      );
+
+      expect(result.shares, isEmpty);
+      expect(result.note, contains('وارث غير ممثل'));
     });
 
     test('calculation is refused when no heirs are entered', () {
