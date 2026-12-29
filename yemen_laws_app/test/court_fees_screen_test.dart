@@ -21,7 +21,7 @@ void main() {
       const MaterialApp(home: CourtFeesScreen()),
     );
 
-    await tester.tap(find.byType(DropdownButtonFormField<bool>));
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('رسم ثابت أو إجراء قضائي').last);
     await tester.pumpAndSettle();
