@@ -510,6 +510,14 @@ class InheritanceEngine {
           ...List.generate(i.paternalSisters, (index) => 'الأخت لأب ${index + 1}: ${money(unit)} — سهم واحد'),
         ];
       }
+      if (name.startsWith('أبناء الإخوة الأشقاء (') && i.fullBrotherSons > 0) {
+        final each = totalAmount / i.fullBrotherSons;
+        return List.generate(i.fullBrotherSons, (index) => 'ابن الأخ الشقيق ${index + 1}: ${money(each)}');
+      }
+      if (name.startsWith('أبناء الإخوة لأب (') && i.paternalBrotherSons > 0) {
+        final each = totalAmount / i.paternalBrotherSons;
+        return List.generate(i.paternalBrotherSons, (index) => 'ابن الأخ لأب ${index + 1}: ${money(each)}');
+      }
       if (name.startsWith('الإخوة والأخوات لأم (') && i.maternalSiblings > 0) {
         final each = totalAmount / i.maternalSiblings;
         return List.generate(i.maternalSiblings, (index) => 'الوارث لأم ${index + 1}: ${money(each)} — سهم واحد');
@@ -555,10 +563,12 @@ class InheritanceEngine {
           blockedIf(i.paternalBrothers > 0 || i.paternalSisters > 0, 'الإخوة والأخوات لأب', 'محجوبون بالأخت الشقيقة العاصبة مع الغير.');
         }
       }
-      blockedIf(i.fullUncles > 0 && (i.father || i.grandfather || i.fullBrothers > 0 || i.paternalBrothers > 0), 'الأعمام الأشقاء', 'محجوبون بعاصب أقرب.');
-      blockedIf(i.paternalUncles > 0 && (i.father || i.grandfather || i.fullUncles > 0 || i.fullBrothers > 0 || i.paternalBrothers > 0), 'الأعمام لأب', 'محجوبون بعاصب أقرب.');
-      blockedIf(i.fullMaleCousins > 0 && (i.father || i.grandfather || i.fullUncles > 0 || i.paternalUncles > 0 || i.fullBrothers > 0 || i.paternalBrothers > 0), 'أبناء الأعمام الأشقاء', 'محجوبون بعاصب أقرب.');
-      blockedIf(i.paternalMaleCousins > 0 && (i.father || i.grandfather || i.fullUncles > 0 || i.paternalUncles > 0 || i.fullMaleCousins > 0 || i.fullBrothers > 0 || i.paternalBrothers > 0), 'أبناء الأعمام لأب', 'محجوبون بعاصب أقرب.');
+      blockedIf(i.fullUncles > 0 && (i.father || i.grandfather || i.fullBrothers > 0 || i.paternalBrothers > 0 || i.fullBrotherSons > 0 || i.paternalBrotherSons > 0), 'الأعمام الأشقاء', 'محجوبون بعاصب أقرب.');
+      blockedIf(i.paternalUncles > 0 && (i.father || i.grandfather || i.fullUncles > 0 || i.fullBrothers > 0 || i.paternalBrothers > 0 || i.fullBrotherSons > 0 || i.paternalBrotherSons > 0), 'الأعمام لأب', 'محجوبون بعاصب أقرب.');
+      blockedIf(i.fullBrotherSons > 0 && (i.father || i.grandfather || i.fullBrothers > 0 || i.paternalBrothers > 0), 'أبناء الإخوة الأشقاء', 'محجوبون بأصل ذكر أو أخ أقرب.');
+      blockedIf(i.paternalBrotherSons > 0 && (i.father || i.grandfather || i.fullBrothers > 0 || i.paternalBrothers > 0 || i.fullBrotherSons > 0), 'أبناء الإخوة لأب', 'محجوبون بعاصب أقرب.');
+      blockedIf(i.fullMaleCousins > 0 && (i.father || i.grandfather || i.fullUncles > 0 || i.paternalUncles > 0 || i.fullBrothers > 0 || i.paternalBrothers > 0 || i.fullBrotherSons > 0 || i.paternalBrotherSons > 0), 'أبناء الأعمام الأشقاء', 'محجوبون بعاصب أقرب.');
+      blockedIf(i.paternalMaleCousins > 0 && (i.father || i.grandfather || i.fullUncles > 0 || i.paternalUncles > 0 || i.fullMaleCousins > 0 || i.fullBrothers > 0 || i.paternalBrothers > 0 || i.fullBrotherSons > 0 || i.paternalBrotherSons > 0), 'أبناء الأعمام لأب', 'محجوبون بعاصب أقرب.');
     }
     blockedIf(i.grandfather && i.father, 'الجد الصحيح', 'محجوب بالأب.');
     if (i.mother && (i.maternalGrandmother || i.paternalGrandmother)) {
@@ -640,7 +650,7 @@ class InheritanceEngine {
       return _Residue({'الأخوات الشقيقات (${i.fullSisters})': i.fullSisters},
           'الأخوات الشقيقات عصبة مع الغير مع البنات أو بنات الابن.');
     }
-    if (i.paternalSisters > 0 && !hasMaleDesc && !i.father && !i.grandfather &&
+    if (i.paternalSisters > 0 && i.paternalBrothers == 0 && !hasMaleDesc && !i.father && !i.grandfather &&
         i.fullSisters == 0 && (i.daughters > 0 || i.daughtersOfSon > 0)) {
       return _Residue({'الأخوات لأب (${i.paternalSisters})': i.paternalSisters},
           'الأخوات لأب عصبة مع الغير مع البنات عند تحقق شروط الحجب.');
