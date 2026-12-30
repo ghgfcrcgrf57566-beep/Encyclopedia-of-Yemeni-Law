@@ -134,6 +134,13 @@ class _HomeTitle extends StatelessWidget {
     final isDark = context.isDark;
     return Row(textDirection: TextDirection.rtl, children: [
       IconButton(
+        tooltip: 'اختيار الوضع: ليلي / نهاري',
+        onPressed: () => _chooseTheme(context),
+        icon: Icon(isDark ? Icons.nightlight_round : Icons.wb_sunny_rounded, size: 26, color: isDark ? AppColors.softGold : AppColors.bronzeOnLight),
+        style: IconButton.styleFrom(backgroundColor: isDark ? const Color(0x441A100B) : const Color(0xCCFFFFFF), side: BorderSide(color: isDark ? const Color(0x88E1C28C) : AppColors.lightDivider), shape: const CircleBorder(), padding: const EdgeInsets.all(10)),
+      ),
+      Expanded(child: Text(AppConstants.appNameAr, textAlign: TextAlign.center, style: TextStyle(color: isDark ? const Color(0xFFE2BA70) : AppColors.bronzeOnLight, fontSize: 27, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: .2, shadows: isDark ? const [Shadow(color: Colors.black87, blurRadius: 10, offset: Offset(0, 4)), Shadow(color: Color(0x663A210C), blurRadius: 18)] : const []))),
+      IconButton(
         tooltip: 'الحساب والإعدادات',
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const AccountSettingsScreen()),
@@ -146,14 +153,7 @@ class _HomeTitle extends StatelessWidget {
           padding: const EdgeInsets.all(10),
         ),
       ),
-      IconButton(
-        tooltip: 'اختيار الوضع: ليلي / نهاري',
-        onPressed: () => _chooseTheme(context),
-        icon: Icon(isDark ? Icons.nightlight_round : Icons.wb_sunny_rounded, size: 26, color: isDark ? AppColors.softGold : AppColors.bronzeOnLight),
-        style: IconButton.styleFrom(backgroundColor: isDark ? const Color(0x441A100B) : const Color(0xCCFFFFFF), side: BorderSide(color: isDark ? const Color(0x88E1C28C) : AppColors.lightDivider), shape: const CircleBorder(), padding: const EdgeInsets.all(10)),
-      ),
-      Expanded(child: Text(AppConstants.appNameAr, textAlign: TextAlign.center, style: TextStyle(color: isDark ? const Color(0xFFE2BA70) : AppColors.bronzeOnLight, fontSize: 27, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: .2, shadows: isDark ? const [Shadow(color: Colors.black87, blurRadius: 10, offset: Offset(0, 4)), Shadow(color: Color(0x663A210C), blurRadius: 18)] : const []))),
-      const SizedBox(width: 48),
+
     ]);
   }
 }
