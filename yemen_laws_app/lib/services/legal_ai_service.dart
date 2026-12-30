@@ -50,119 +50,52 @@ class LegalAiService {
   }) async {
     final raw = question.trim();
     if (raw.isEmpty) throw const LegalAiException('اكتب سؤالك القانوني أولاً.');
-    // الواجهة الحالية تمرر أحياناً السؤال مع تعليمات وضع الإجابة واسم الفلتر.
-    // نفصل السؤال الحقيقي والنطاق هنا حتى لا تدخل تعليمات الواجهة في بحث SQLite.
     final q = _extractUserQuestion(raw);
-
-    // نستخدم خادم Netlify الوسيط للاتصال بنموذج الذكاء الاصطناعي بعد فصل
-    // السؤال ونطاق القانون. لا نعتمد على عنوان Worker/Cloudflare قديم أو معطل.
-    // تبقى قاعدة SQLite هي المصدر الأول، ويُستخدم نموذج الذكاء الاصطناعي لتخطيط البحث والشرح
-    // وترتيب المواد المحلية، ولا تُرسل مواد قانونية من قانون آخر عند تحديد النطاق.
-
     final inferredScope = _extractLawScope(raw);
     final explicitScope = _inferLawScope(q);
-    final requestedScope = lawScope != 'الكل' ? lawScope : (inferredScope != 'الكل' ? inferredScope : (explicitScope ?? 'الكل'));
-    final laws = await _lawsRepository.getAllLaws();
-    final selectedLaw = await _resolveLawScope(laws, requestedScope);
+    final requestedScope = lawScope != 'الكل'
+        ? lawScope
+        : (inferredScope != 'الكل' ? inferredScope : (explicitScope ?? 'الكل'));
 
-    final articleNumber = _extractRequestedArticleNumber(q);
-    if (articleNumber != null && selectedLaw != null) {
-      final exact = await _lawsRepository.getMaddaByNumber(articleNumber, lawId: selectedLaw.id);
-      if (exact.isNotEmpty) {
-        final m = exact.first;
-        final source = [m];
-        // نستخدم النص المحلي مصدراً ملزماً، ثم نطلب شرحاً مبسطاً ومراجعته،
-        // مع منع أي مادة أو حكم غير موجود في النص المسترجع.
-        try {
-          final explanation = await _answerFromLocalWithAiProxy(q, selectedLaw.name, source, history);
-          final review = await _reviewFinalAnswerWithAiProxy(q, selectedLaw.name, explanation, source, history);
-          if (review.isMatch) {
-            await _saveHistory(q, explanation, 'local_article_explained');
-            return LegalAiResult(answer: explanation, sources: const [], conversationId: conversationId, responseSource: 'local_article_explained');
-          }
-        } catch (_) {
-          // عند تعذر الخادم، لا نفقد النص القانوني الأصلي الموثق.
-        }
-        final answer = '${m.lawName ?? selectedLaw.name}، المادة ${m.number}:\n\n${m.body.trim()}';
-        await _saveHistory(q, answer, 'local_exact_article');
-        return LegalAiResult(answer: answer, sources: const [], conversationId: conversationId, responseSource: 'local_exact_article');
-      }
-    }
-
-    // تبقى SQLite المصدر الأول، وتُستخدم خدمة Netlify فقط للمهام الذكية.
-
-    // ابدأ دائماً بقاعدة SQLite بالسؤال الأصلي قبل الاستعانة بالذكاء الاصطناعي.
-    // إذا تعطل نموذج الذكاء الاصطناعي أو تجاوز المهلة، لا نخسر النتائج القانونية المحلية.
-    final candidates = <Madda>[];
-    final seen = <int>{};
-    final directRows = await _searchLocal(q, lawId: selectedLaw?.id, limit: 40);
-    for (final row in directRows) {
-      if (seen.add(row.id)) candidates.add(row);
-    }
-
-    String? proxyFailure;
+    // AI-first mode: do not search or retrieve local SQLite law articles.
+    // Send the user's question directly to the Netlify AI proxy.
     try {
-      // لا نطلب من نموذج الذكاء الاصطناعي توسيع البحث إلا عندما لا تكفي نتائج البحث المحلي المباشر.
-      if (candidates.length < 8) {
-        final plan = await _planSearchWithAiProxy(q, requestedScope, history);
-        final queries = <String>{
-          ...plan.queries.where((v) => v.trim().isNotEmpty),
-          q,
-        }.take(4).toList();
-        for (final query in queries) {
-          final rows = await _searchLocal(query, lawId: selectedLaw?.id, limit: 40);
-          for (final row in rows) {
-            if (seen.add(row.id)) candidates.add(row);
-          }
-          if (candidates.length >= 40) break;
-        }
+      final answer = await _answerFromAiProxyKnowledge(q, requestedScope, history);
+      final review = await _reviewFinalAnswerWithAiProxy(
+        q,
+        requestedScope,
+        answer,
+        const [],
+        history,
+      );
+      if (!review.isMatch) {
+        const fallback = 'لم يتمكن المساعد من التحقق من ملاءمة الإجابة. يرجى إعادة صياغة السؤال أو المحاولة مرة أخرى.';
+        await _saveHistory(q, fallback, 'answer_review_failed');
+        return LegalAiResult(
+          answer: fallback,
+          sources: const [],
+          conversationId: conversationId,
+          responseSource: 'answer_review_failed',
+        );
       }
-
-      final ranked = await _rankLocalCandidatesWithAiProxy(q, requestedScope, candidates, history);
-      if (ranked.isNotEmpty) {
-        final answer = await _answerFromLocalWithAiProxy(q, requestedScope, ranked, history);
-        final review = await _reviewFinalAnswerWithAiProxy(q, requestedScope, answer, ranked, history);
-        if (review.isMatch) {
-          await _saveHistory(q, answer, 'local_sources_explained');
-          return LegalAiResult(
-            answer: answer,
-            sources: ranked.map(LegalAiSource.fromMadda).toList(),
-            conversationId: conversationId,
-            responseSource: 'local_sources_explained',
-          );
-        }
-      }
-    } catch (error) {
-      // احتفظ بسبب فشل الاتصال لعرض تشخيص مفيد بدلاً من إخفائه برسالة عامة.
-      proxyFailure = _diagnosticForProxyFailure(error);
-    }
-
-    if (candidates.isNotEmpty) {
-      final local = candidates.take(5).toList();
-      final diagnostic = proxyFailure == null ? '' : '\n\nتفاصيل تعذر الاتصال: $proxyFailure';
-      final answer = 'تعذر إكمال التحليل الذكي حالياً. عثرت الموسوعة على النصوص المحلية التالية؛ راجعها لتحديد مدى انطباقها على سؤالك:' + diagnostic + '\n\n' +
-          local.map((m) => '${m.lawName ?? 'القوانين اليمنية'}، المادة ${m.number}:\n${m.body.trim()}').join('\n\n---\n\n');
-      await _saveHistory(q, answer, 'local_search_fallback');
+      await _saveHistory(q, answer, 'ai_proxy_knowledge');
       return LegalAiResult(
         answer: answer,
-        sources: local.map(LegalAiSource.fromMadda).toList(),
+        sources: const [],
         conversationId: conversationId,
-        responseSource: 'local_search_fallback',
+        responseSource: 'ai_proxy_knowledge',
+      );
+    } catch (error) {
+      final diagnostic = _diagnosticForProxyFailure(error);
+      final answer = 'تعذر الاتصال بمساعد الذكاء الاصطناعي حالياً. يرجى المحاولة مرة أخرى لاحقاً.\\n\\nتفاصيل الاتصال: $diagnostic';
+      await _saveHistory(q, answer, 'ai_proxy_failure');
+      return LegalAiResult(
+        answer: answer,
+        sources: const [],
+        conversationId: conversationId,
+        responseSource: 'ai_proxy_failure',
       );
     }
-
-    // إذا لم يجد نموذج الذكاء الاصطناعي نصاً مناسباً داخل قاعدة التطبيق، ينتقل إلى معرفته القانونية.
-    // وتبقى المراجعة النهائية إلزامية قبل الإرسال.
-    final generated = await _answerFromAiProxyKnowledge(q, requestedScope, history);
-    final generatedReview = await _reviewFinalAnswerWithAiProxy(q, requestedScope, generated, const [], history);
-    if (!generatedReview.isMatch) {
-      const answer = 'حاول مرة أخرى.';
-      await _saveHistory(q, answer, 'answer_review_failed');
-      return LegalAiResult(answer: answer, sources: const [], conversationId: conversationId, responseSource: 'answer_review_failed');
-    }
-
-    await _saveHistory(q, generated, 'ai_proxy_knowledge');
-    return LegalAiResult(answer: generated, sources: const [], conversationId: conversationId, responseSource: 'ai_proxy_knowledge');
   }
 
   String _extractUserQuestion(String raw) {
