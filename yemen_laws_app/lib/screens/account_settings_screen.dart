@@ -79,6 +79,12 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     );
   }
 
+  void _comingSoon() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('هذه الخانة أُضيفت، وسيتم تفعيل وظيفتها في مرحلة التطوير التالية.')),
+    );
+  }
+
   Future<void> _openPrivacy() async {
     final uri = Uri.parse(_privacyUrl);
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -189,6 +195,90 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                   ),
                 ],
               ),
+            ),
+          ]),
+          const SizedBox(height: 20),
+          _SectionTitle(title: 'إعدادات القراءة', icon: Icons.menu_book_rounded),
+          const SizedBox(height: 8),
+          _SettingsPanel(children: [
+            _ActionTile(
+              icon: Icons.format_line_spacing_rounded,
+              title: 'تباعد الأسطر وتنسيق النص',
+              subtitle: 'خيارات إضافية لتسهيل قراءة النصوص القانونية',
+              onTap: _comingSoon,
+            ),
+            const Divider(height: 1),
+            _ActionTile(
+              icon: Icons.font_download_outlined,
+              title: 'نوع الخط',
+              onTap: _comingSoon,
+            ),
+            const Divider(height: 1),
+            _ActionTile(
+              icon: Icons.color_lens_outlined,
+              title: 'ألوان خلفية القراءة',
+              onTap: _comingSoon,
+            ),
+          ]),
+          const SizedBox(height: 20),
+          _SectionTitle(title: 'مكتبتي القانونية', icon: Icons.local_library_outlined),
+          const SizedBox(height: 8),
+          _SettingsPanel(children: [
+            _ActionTile(
+              icon: Icons.bookmark_outline_rounded,
+              title: 'المواد المحفوظة والمفضلة',
+              onTap: _comingSoon,
+            ),
+            const Divider(height: 1),
+            _ActionTile(
+              icon: Icons.collections_bookmark_outlined,
+              title: 'مكتبتي الخاصة',
+              onTap: _comingSoon,
+            ),
+            const Divider(height: 1),
+            _ActionTile(
+              icon: Icons.sticky_note_2_outlined,
+              title: 'ملاحظاتي القانونية',
+              onTap: _comingSoon,
+            ),
+          ]),
+          const SizedBox(height: 20),
+          _SectionTitle(title: 'التحديثات والتنبيهات', icon: Icons.notifications_active_outlined),
+          const SizedBox(height: 8),
+          _SettingsPanel(children: [
+            _ActionTile(
+              icon: Icons.notifications_outlined,
+              title: 'إعدادات التنبيهات والإشعارات',
+              subtitle: 'تنبيهات القوانين والمراجع والتحديثات الجديدة',
+              onTap: _comingSoon,
+            ),
+            const Divider(height: 1),
+            _ActionTile(
+              icon: Icons.new_releases_outlined,
+              title: 'آخر القوانين والمراجع المضافة',
+              onTap: _comingSoon,
+            ),
+            const Divider(height: 1),
+            _ActionTile(
+              icon: Icons.history_edu_outlined,
+              title: 'سجل تحديثات التشريعات',
+              onTap: _comingSoon,
+            ),
+          ]),
+          const SizedBox(height: 20),
+          _SectionTitle(title: 'صيانة الموسوعة', icon: Icons.build_circle_outlined),
+          const SizedBox(height: 8),
+          _SettingsPanel(children: [
+            _ActionTile(
+              icon: Icons.storage_outlined,
+              title: 'إدارة مساحة التخزين',
+              onTap: _comingSoon,
+            ),
+            const Divider(height: 1),
+            _ActionTile(
+              icon: Icons.fact_check_outlined,
+              title: 'فحص سلامة قواعد البيانات',
+              onTap: _comingSoon,
             ),
           ]),
           const SizedBox(height: 20),
