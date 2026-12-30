@@ -1,13 +1,14 @@
 class AppConfig {
   AppConfig._();
 
-  // Kept for compatibility with older builds; the assistant uses Gemini
-  // directly and does not depend on the legacy Cloudflare Worker URL.
-  static const legalAiBaseUrl = String.fromEnvironment(
-    'LEGAL_AI_BASE_URL',
-    defaultValue: 'https://odd-mouse-c1e0.ghgfcrcgrf57566.workers.dev',
+  // Public Netlify proxy URL. The provider API key remains on the server.
+  static const netlifyAiBaseUrl = String.fromEnvironment(
+    'NETLIFY_AI_BASE_URL',
+    defaultValue: 'https://6b348f102b15d533efa334eb--yemen-law-ai-proxy.netlify.app',
   );
 
+  // Retained for backward-compatible build configurations; not used by the
+  // legal assistant after migration to the server-side proxy.
   static const geminiApiKey = String.fromEnvironment(
     'GEMINI_API_KEY',
     defaultValue: '',
