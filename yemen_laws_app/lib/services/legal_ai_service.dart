@@ -128,6 +128,7 @@ class LegalAiService {
       if (seen.add(row.id)) candidates.add(row);
     }
 
+    String? geminiFailure;
     try {
       // لا نطلب من Gemini توسيع البحث إلا عندما لا تكفي نتائج البحث المحلي المباشر.
       if (candidates.length < 8) {
@@ -159,13 +160,15 @@ class LegalAiService {
           );
         }
       }
-    } catch (_) {
-      // استخدم النصوص المحلية أدناه عند فشل الشبكة أو Gemini أو المراجعة.
+    } catch (error) {
+      // احتفظ بسبب فشل الاتصال لعرض تشخيص مفيد بدلاً من إخفائه برسالة عامة.
+      geminiFailure = _diagnosticForGeminiFailure(error);
     }
 
     if (candidates.isNotEmpty) {
       final local = candidates.take(5).toList();
-      final answer = 'تعذر إكمال التحليل الذكي حالياً. عثرت الموسوعة على النصوص المحلية التالية؛ راجعها لتحديد مدى انطباقها على سؤالك:\n\n' +
+      final diagnostic = geminiFailure == null ? '' : '\n\nتفاصيل تعذر الاتصال: $geminiFailure';
+      final answer = 'تعذر إكمال التحليل الذكي حالياً. عثرت الموسوعة على النصوص المحلية التالية؛ راجعها لتحديد مدى انطباقها على سؤالك:' + diagnostic + '\n\n' +
           local.map((m) => '${m.lawName ?? 'القوانين اليمنية'}، المادة ${m.number}:\n${m.body.trim()}').join('\n\n---\n\n');
       await _saveHistory(q, answer, 'local_search_fallback');
       return LegalAiResult(
@@ -459,6 +462,18 @@ match=true فقط إذا كانت الإجابة مرتبطة مباشرة با�
 
   String _normalize(String s) => s.toLowerCase().replaceAll(RegExp(r'[ً-ٟ]'), '').replaceAll(RegExp(r'[إأآٱ]'), 'ا').replaceAll('ى', 'ي').replaceAll('ة', 'ه').replaceAll('ـ', '').trim();
   String _stripMarkdown(String value) => value.replaceAll(RegExp(r'#{1,6}\s*'), '').replaceAll('**', '').replaceAll('__', '').replaceAll('`', '').trim();
+
+  String _diagnosticForGeminiFailure(Object error) {
+    if (error is LegalAiException) return error.message;
+    final value = error.toString();
+    if (value.contains('TimeoutException')) {
+      return 'انتهت مهلة الاتصال بخدمة Gemini. تحقق من الإنترنت أو جرّب لاحقاً.';
+    }
+    if (value.contains('SocketException') || value.contains('Failed host lookup')) {
+      return 'تعذر الوصول إلى خادم Google. تحقق من اتصال الإنترنت أو إعدادات الشبكة.';
+    }
+    return value.replaceFirst('Exception: ', '').replaceFirst('Bad state: ', '');
+  }
 
   String _apiError(int status, String body) {
     try {
