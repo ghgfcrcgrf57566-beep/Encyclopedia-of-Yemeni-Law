@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'legal_sources_screen.dart';
 import 'court_fees_screen.dart';
+import 'court_regions_directory.dart';
 import 'government_contacts_screen.dart';
 
 
@@ -17,7 +18,7 @@ class LegalToolsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = [
       _Tool(Icons.receipt_long_rounded, 'حاسبة الرسوم القضائية', 'حساب الرسوم النسبية وفق شرائح المادة (5) المعدلة، والرسوم الثابتة والإعفاءات المنصوص عليها، مع إظهار السند القانوني والتنبيه للحالات التي تتطلب مراجعة.', const CourtFeesScreen(), 'وفق القانون اليمني'),
-      _Tool(Icons.calendar_month_rounded, 'حاسبة المدد والمبالغ', 'حساب تاريخ بعد مدة أو نسبة من مبلغ، مع توضيح المعادلة.', const LegalCalculatorScreen(), 'حسابات'),
+      _Tool(Icons.location_searching_rounded, 'دليل الاختصاص المكاني للمحاكم', 'ابحث باسم المنطقة أو الحي لمعرفة المحكمة المختصة، أو باسم المحكمة لمعرفة المناطق التابعة لها.', const AmanatCourtsDirectoryScreen(), 'دليل قانوني'),
       _Tool(Icons.account_balance_rounded, 'دليل الإجراءات القضائية', 'قوائم تحقق لتنظيم خطوات العمل في ملف الدعوى.', const JudicialProceduresScreen(), 'دليل عملي'),
       _Tool(Icons.folder_special_rounded, 'إدارة القضايا', 'سجل محلي للقضايا والجلسات والملاحظات الخاصة.', const LegalCaseManagerScreen(), 'مساحة شخصية'),
       _Tool(Icons.fact_check_rounded, 'مصادر القواعد القانونية', 'توثيق مصادر القوانين ومراجعة النص المحلي والتعديلات.', const LegalSourcesScreen(), 'مراجعة وتوثيق'),
@@ -29,7 +30,7 @@ class LegalToolsScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           const _Hero(icon: Icons.gavel_rounded, eyebrow: 'مساحة العمل القانوني', title: 'أدوات عملية للمحامي والباحث',
-            body: 'احسب، وتحقق من خطوات الإجراء، ونظّم قضاياك في مكان واحد. لا تُعرض أي قاعدة على أنها حكم قانوني إلا بعد توثيق مصدرها.'),
+            body: 'ابحث عن المحكمة المختصة أو المناطق التابعة لها، وتحقق من خطوات الإجراء، ونظّم قضاياك في مكان واحد مع إظهار السند القانوني.'),
           const SizedBox(height: 18),
           const Text('الأدوات المتاحة', style: TextStyle(color: goldLight, fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
