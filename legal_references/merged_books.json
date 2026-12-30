@@ -3110,7 +3110,9 @@
     "category": "القانون المدني",
     "description": "مرجع إضافي في المكتبة للبحث والدراسة القانونية والفقهية.",
     "full_summary": "أضيف إلى الفهرس الموضوعي للمكتبة مع تصنيفه بحسب مجاله العلمي. النسخة الرقمية تضاف عند توفر مصدر موثوق.",
-    "access": "catalog_only"
+    "access": "catalog_only",
+    "source_url": "https://www.waqfeya.net/books/المدخل-الفقهي-العام-fce05c111f0f46d48901788872d799fe",
+    "pdf_url": "https://archive.org/download/FP109754/109754.pdf"
   },
   {
     "id": "catalog_007",
@@ -3120,7 +3122,9 @@
     "category": "القانون المدني",
     "description": "مرجع إضافي في المكتبة للبحث والدراسة القانونية والفقهية.",
     "full_summary": "أضيف إلى الفهرس الموضوعي للمكتبة مع تصنيفه بحسب مجاله العلمي. النسخة الرقمية تضاف عند توفر مصدر موثوق.",
-    "access": "catalog_only"
+    "access": "public_domain",
+    "source_url": "https://sites.dlib.nyu.edu/viewer/books/princeton_aco001932/display?lang=ar",
+    "pdf_url": "https://mc.dlib.nyu.edu/files/books/princeton_aco001932/princeton_aco001932_lo.pdf"
   },
   {
     "id": "catalog_009",
@@ -3650,7 +3654,9 @@
     "category": "الإجراءات والإثبات والتحكيم",
     "description": "مرجع إضافي في المكتبة للبحث والدراسة القانونية والفقهية.",
     "full_summary": "أضيف إلى الفهرس الموضوعي للمكتبة مع تصنيفه بحسب مجاله العلمي. النسخة الرقمية تضاف عند توفر مصدر موثوق.",
-    "access": "catalog_only"
+    "access": "catalog_only",
+    "source_url": "https://menhagmuslim.com/books/lmdkhl-l-fqh-lmrf-t-bd-llh-al-khnyn/",
+    "pdf_url": "https://menhagmuslim.com/books/volume/lmdkhl-l-fqh-lmrf-t-bd-llh-al-khnyn-v1/download/"
   },
   {
     "id": "catalog_082",
