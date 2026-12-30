@@ -63,6 +63,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
   final Set<String> _favorites = {};
   final Set<String> _reading = {};
   Set<String> _downloaded = {};
+  final TextEditingController _librarySearchController = TextEditingController();
+  String _libraryQuery = '';
   bool _loading = true;
 
   @override
@@ -71,6 +73,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void dispose() {
     for (final token in _tokens.values) token.cancel('library_disposed');
+    _librarySearchController.dispose();
     _dio.close(force: true);
     super.dispose();
   }
@@ -91,6 +94,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
   String _text(Map<String, dynamic> item) => [
     item['title'], item['author'], item['category'], item['description'], item['full_summary']
   ].join(' ').toLowerCase();
+
+  String _normalizeLibrarySearch(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp(r'[ً-ٟ]'), '')
+      .replaceAll(RegExp(r'[إأآٱ]'), 'ا')
+      .replaceAll('ى', 'ي')
+      .replaceAll('ة', 'ه')
+      .replaceAll('ـ', '')
+      .trim();
 
   bool _isSupremeCourt(Map<String, dynamic> item) {
     final id = (item['id'] ?? '').toString().toLowerCase();
@@ -426,6 +438,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
     const black = Color(0xFF12070A);
     const gold = Color(0xFFD4AF37);
     const goldLight = Color(0xFFF4D982);
+    final normalizedQuery = _normalizeLibrarySearch(_libraryQuery);
+    final searchResults = normalizedQuery.isEmpty
+        ? <Map<String, dynamic>>[]
+        : (_libraryItems.where((item) =>
+            _normalizeLibrarySearch(_text(item)).contains(normalizedQuery)).toList()
+          ..sort((a, b) => (a['title'] ?? '').toString().compareTo((b['title'] ?? '').toString())));
 
     return Scaffold(
       backgroundColor: black,
@@ -505,8 +523,97 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       ),
                     ),
                   ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: TextField(
+                      controller: _librarySearchController,
+                      textDirection: TextDirection.rtl,
+                      textInputAction: TextInputAction.search,
+                      onChanged: (value) => setState(() => _libraryQuery = value),
+                      decoration: InputDecoration(
+                        hintText: 'ابحث في جميع كتب المكتبة...',
+                        prefixIcon: const Icon(Icons.search_rounded, color: gold),
+                        suffixIcon: _libraryQuery.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'مسح البحث',
+                                icon: const Icon(Icons.close_rounded, color: gold),
+                                onPressed: () {
+                                  _librarySearchController.clear();
+                                  setState(() => _libraryQuery = '');
+                                },
+                              ),
+                        isDense: true,
+                        filled: true,
+                        fillColor: const Color(0xFF2A1119),
+                        hintStyle: const TextStyle(color: Color(0xFFBDAEB0)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: Color(0x66D4AF37)),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: Color(0x66D4AF37)),
+                        ),
+                      ),
+                    ),
+                  ),
                   Expanded(
-                    child: LayoutBuilder(
+                    child: _libraryQuery.trim().isNotEmpty
+                        ? (searchResults.isEmpty
+                            ? const Center(
+                                child: Text(
+                                  'لا توجد كتب مطابقة للبحث',
+                                  style: TextStyle(color: Color(0xFFD5C9C9)),
+                                ),
+                              )
+                            : ListView.separated(
+                                padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
+                                itemCount: searchResults.length,
+                                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                                itemBuilder: (context, index) {
+                                  final item = searchResults[index];
+                                  final sharia = _isSharia(item);
+                                  final category = sharia
+                                      ? _shariaCategory(item)
+                                      : _legalCategory(item);
+                                  return Container(
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xCC241019),
+                                      borderRadius: BorderRadius.circular(15),
+                                      border: Border.all(color: const Color(0x66D4AF37)),
+                                    ),
+                                    child: ListTile(
+                                      onTap: () => _showInfo(item),
+                                      leading: Icon(
+                                        sharia ? Icons.menu_book_rounded : Icons.balance_rounded,
+                                        color: gold,
+                                        size: 27,
+                                      ),
+                                      title: Text(
+                                        (item['title'] ?? 'كتاب دون عنوان').toString(),
+                                        textAlign: TextAlign.right,
+                                        style: const TextStyle(
+                                          color: Color(0xFFFFE8B2),
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        '${sharia ? 'المكتبة الشرعية' : 'المكتبة القانونية'} • $category • ${(item['author'] ?? 'المؤلف غير محدد').toString()}',
+                                        textAlign: TextAlign.right,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Color(0xFFD5C9C9),
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
+                                      trailing: const Icon(Icons.chevron_left_rounded, color: gold),
+                                    ),
+                                  );
+                                },
+                              ))
+                        : LayoutBuilder(
                       builder: (context, constraints) {
                         final width = MediaQuery.sizeOf(context).width;
                         final compact = width < 360;
