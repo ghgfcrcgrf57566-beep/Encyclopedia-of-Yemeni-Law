@@ -238,7 +238,7 @@ class LegalAiService {
   }
 
   String? _extractRequestedArticleNumber(String question) {
-    final match = RegExp(r'(?:الماده|المادة|ماده|مادة)\\s*(?:رقم\\s*)?(\\d+)').firstMatch(_normalize(question));
+    final match = RegExp(r'(?:الماده|المادة|ماده|مادة)\s*(?:رقم\s*)?(\d+)').firstMatch(_normalize(question));
     return match?.group(1);
   }
 
