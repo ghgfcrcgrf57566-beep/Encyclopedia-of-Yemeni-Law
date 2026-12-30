@@ -54,10 +54,9 @@ class LegalAiService {
     // نفصل السؤال الحقيقي والنطاق هنا حتى لا تدخل تعليمات الواجهة في بحث SQLite.
     final q = _extractUserQuestion(raw);
 
-    // نستخدم Gemini API مباشرة من التطبيق كما في المسار السابق، بعد فصل
-    // السؤال ونطاق القانون. لا نعتمد على عنوان Worker/Cloudflare قديم أو معطل.
-    // تبقى قاعدة SQLite هي المصدر الأول، ويُستخدم Gemini لتخطيط البحث والشرح
-    // وترتيب المواد المحلية، ولا تُرسل مواد قانونية من قانون آخر عند تحديد النطاق.
+    // يتصل التطبيق بخادم الوساطة على Render؛ مفتاح مزود النموذج محفوظ على الخادم.
+    // تبقى قاعدة SQLite هي المصدر الأول، ويُستخدم النموذج لتخطيط البحث والشرح
+    // وترتيب المواد المحلية، مع احترام نطاق القانون الذي اختاره المستخدم.
 
     final inferredScope = _extractLawScope(raw);
     final explicitScope = _inferLawScope(q);
@@ -73,7 +72,7 @@ class LegalAiService {
         final source = [m];
         // نستخدم النص المحلي مصدراً ملزماً، ثم نطلب شرحاً مبسطاً ومراجعته،
         // مع منع أي مادة أو حكم غير موجود في النص المسترجع.
-        if (AppConfig.geminiApiKey.trim().isNotEmpty) {
+        if (AppConfig.legalAiBaseUrl.trim().isNotEmpty) {
           try {
             final explanation = await _answerFromLocalWithGemini(q, selectedLaw.name, source, history);
             final review = await _reviewFinalAnswerWithGemini(q, selectedLaw.name, explanation, source, history);
@@ -91,10 +90,9 @@ class LegalAiService {
       }
     }
 
-    // لا تستدعِ Gemini مباشرة من APK إذا لم يُمرر مفتاح API؛ المفتاح السري
-    // يجب أن يبقى في الخادم. عند تعذر الوصول للخادم، نعرض نتائج SQLite المحلية
-    // بدل إرسال طلب غير موثق إلى Google وإظهار خطأ callers غير المسجلين.
-    if (AppConfig.geminiApiKey.trim().isEmpty) {
+    // عند غياب عنوان الخادم، نعرض نتائج SQLite المحلية دون الاتصال بأي مزود خارجي.
+    // مفتاح OpenRouter محفوظ على Render ولا يدخل APK.
+    if (AppConfig.legalAiBaseUrl.trim().isEmpty) {
       final localRows = await _searchLocal(q, lawId: selectedLaw?.id, limit: 8);
       if (localRows.isEmpty) {
         const answer = 'تعذر الوصول إلى خدمة المساعد، ولم أعثر في قاعدة القوانين المحلية على مواد مرتبطة بما يكفي للإجابة. تحقق من اتصال الإنترنت وحاول مرة أخرى.';
@@ -119,8 +117,8 @@ class LegalAiService {
       );
     }
 
-    // ابدأ دائماً بقاعدة SQLite بالسؤال الأصلي قبل الاستعانة بالذكاء الاصطناعي.
-    // إذا تعطل Gemini أو تجاوز المهلة، لا نخسر النتائج القانونية المحلية.
+    // ابدأ دائماً بقاعدة SQLite بالسؤال الأصلي قبل الاستعانة بخادم الذكاء الاصطناعي.
+    // إذا تعطل الخادم أو تجاوز النموذج المهلة، لا نخسر النتائج القانونية المحلية.
     final candidates = <Madda>[];
     final seen = <int>{};
     final directRows = await _searchLocal(q, lawId: selectedLaw?.id, limit: 40);
@@ -181,7 +179,7 @@ class LegalAiService {
 
     // إذا لم يجد Gemini نصاً مناسباً داخل قاعدة التطبيق، ينتقل إلى معرفته القانونية.
     // وتبقى المراجعة النهائية إلزامية قبل الإرسال.
-    if (AppConfig.geminiApiKey.trim().isEmpty) {
+    if (AppConfig.legalAiBaseUrl.trim().isEmpty) {
       const answer = 'لم أعثر في قاعدة القوانين المحلية على نص مناسب بما يكفي للإجابة. جرّب تحديد اسم القانون أو صياغة السؤال بمصطلحات قانونية أدق.';
       await _saveHistory(q, answer, 'local_no_match');
       return LegalAiResult(answer: answer, sources: const [], conversationId: conversationId, responseSource: 'local_no_match');
@@ -395,33 +393,55 @@ match=true فقط إذا كانت الإجابة مرتبطة مباشرة با�
   }
 
   Future<String> _callGemini(String prompt, {List<Map<String, String>> history = const [], double temperature = 0.0}) async {
-    final model = AppConfig.geminiModel.trim().isEmpty ? 'gemini-3.5-flash-lite' : AppConfig.geminiModel.trim();
-    final uri = Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent');
-    final contents = <Map<String, dynamic>>[];
-    for (final item in history.take(8)) {
-      final role = item['role'] == 'assistant' ? 'model' : 'user';
-      final text = item['content']?.trim() ?? '';
-      if (text.isNotEmpty) contents.add({'role': role, 'parts': [{'text': text}]});
+    final baseUrl = AppConfig.legalAiBaseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
+    if (baseUrl.isEmpty) {
+      throw const LegalAiException('عنوان خادم المساعد غير مضبوط في التطبيق.');
     }
-    contents.add({'role': 'user', 'parts': [{'text': prompt}]});
 
-    final response = await http.post(uri, headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': AppConfig.geminiApiKey.trim(),
-    }, body: jsonEncode({
-      'contents': contents,
-      'generationConfig': {'temperature': temperature, 'responseMimeType': 'text/plain'},
-    })).timeout(const Duration(seconds: 45));
+    final uri = Uri.parse('$baseUrl/api/chat');
+    final response = await http.post(
+      uri,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-App-Version': AppConfig.appVersion,
+      },
+      body: jsonEncode({
+        'prompt': prompt,
+        'history': history.take(8).toList(),
+        'temperature': temperature,
+      }),
+    ).timeout(const Duration(seconds: 120));
 
-    if (response.statusCode < 200 || response.statusCode >= 300) throw LegalAiException(_apiError(response.statusCode, response.body));
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final candidates = data['candidates'] as List<dynamic>? ?? const [];
-    if (candidates.isEmpty) throw const LegalAiException('لم يُرجع Gemini إجابة.');
-    final content = candidates.first['content'] as Map<String, dynamic>?;
-    final parts = content?['parts'] as List<dynamic>? ?? const [];
-    final text = parts.map((p) => (p as Map<String, dynamic>)['text']?.toString() ?? '').join().trim();
-    if (text.isEmpty) throw const LegalAiException('أعاد Gemini استجابة فارغة.');
-    return text;
+    Map<String, dynamic> data = {};
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) data = decoded;
+    } catch (_) {
+      // Render may return a temporary HTML loading response during cold start.
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final message = (data['error'] ?? '').toString().trim();
+      if (response.statusCode == 429) {
+        throw LegalAiException(message.isNotEmpty
+            ? message
+            : 'تم بلوغ حد الاستخدام المجاني مؤقتاً. حاول لاحقاً.');
+      }
+      if (response.statusCode == 503 || response.statusCode == 504) {
+        throw LegalAiException(message.isNotEmpty
+            ? message
+            : 'خادم المساعد أو النموذج غير متاح مؤقتاً. حاول مرة أخرى.');
+      }
+      throw LegalAiException(message.isNotEmpty
+          ? message
+          : 'تعذر الاتصال بخادم المساعد (رمز الخطأ ${response.statusCode}).');
+    }
+
+    final answer = (data['answer'] ?? data['text'] ?? '').toString().trim();
+    if (answer.isEmpty) {
+      throw const LegalAiException('أعاد خادم المساعد استجابة فارغة.');
+    }
+    return answer;
   }
 
   _SearchPlan _parseSearchPlan(String raw) {
@@ -467,10 +487,10 @@ match=true فقط إذا كانت الإجابة مرتبطة مباشرة با�
     if (error is LegalAiException) return error.message;
     final value = error.toString();
     if (value.contains('TimeoutException')) {
-      return 'انتهت مهلة الاتصال بخدمة Gemini. تحقق من الإنترنت أو جرّب لاحقاً.';
+      return 'انتهت مهلة الاتصال بخادم المساعد أو النموذج. حاول مرة أخرى بعد قليل.';
     }
     if (value.contains('SocketException') || value.contains('Failed host lookup')) {
-      return 'تعذر الوصول إلى خادم Google. تحقق من اتصال الإنترنت أو إعدادات الشبكة.';
+      return 'تعذر الوصول إلى خادم المساعد على Render. تحقق من الإنترنت أو حاول لاحقاً.';
     }
     return value.replaceFirst('Exception: ', '').replaceFirst('Bad state: ', '');
   }
