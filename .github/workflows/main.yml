@@ -79,6 +79,44 @@ jobs:
             --src "$GITHUB_WORKSPACE" \
             --base-db /tmp/yemen_laws_base.db \
             --out assets/db/app_database.db
+          # استعادة مواد القانون المدني (1-1393) من النسخة النصية المنشورة،
+          # مع اعتماد صيغة المادة 61 المعدلة كما تظهر في ملف وزارة العدل الرسمي.
+          python3 tools/import_civil_law_web.py --db assets/db/app_database.db
+          python3 - <<'PY'
+          import sqlite3
+          db = sqlite3.connect("assets/db/app_database.db")
+          law_id, count = db.execute(
+              "SELECT id, articles_count FROM laws WHERE short_name='المدني'"
+          ).fetchone()
+          rows = db.execute(
+              "SELECT number, body FROM mawad WHERE law_id=? ORDER BY CAST(number AS INTEGER)",
+              (law_id,),
+          ).fetchall()
+          numbers = [int(row[0]) for row in rows]
+          assert count == 1393 and len(rows) == 1393
+          assert numbers == list(range(1, 1394))
+          assert all((body or "").strip() for _, body in rows)
+          article_61 = next(body for number, body in rows if int(number) == 61)
+          assert "الصبي والصبية المميزان" in article_61
+          assert "تناسب طبيعة كل منهما" in article_61
+          print("Civil law verified: 1,393 consecutive, non-empty articles; amended Article 61 applied.")
+          db.close()
+          PY
+
+      - name: Persist rebuilt legal database on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add yemen_laws_app/assets/db/app_database.db
+          if git diff --cached --quiet; then
+            echo "The rebuilt legal database is already current."
+          else
+            git commit -m "تحديث قاعدة البيانات القانونية [skip ci]"
+            git push origin HEAD:main
+          fi
 
       - name: Install Flutter dependencies
         run: flutter pub get
