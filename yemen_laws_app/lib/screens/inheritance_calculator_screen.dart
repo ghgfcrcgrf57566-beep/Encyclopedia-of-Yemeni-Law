@@ -15,12 +15,15 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
   int _father = 0;
   int _mother = 0;
   int _grandfather = 0;
-  int _grandmother = 0;
+  int _maternalGrandmother = 0;
+  int _paternalGrandmother = 0;
   int _sons = 0;
   int _daughters = 0;
   int _sonsOfSon = 0;
   int _daughtersOfSon = 0;
   int _fullBrothers = 0;
+  int _fullBrotherSons = 0;
+  int _paternalBrotherSons = 0;
   int _fullSisters = 0;
   int _paternalBrothers = 0;
   int _paternalSisters = 0;
@@ -29,6 +32,10 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
   int _paternalUncles = 0;
   int _fullMaleCousins = 0;
   int _paternalMaleCousins = 0;
+  bool _hasInheritanceImpediment = false;
+  bool _hasDhawuAlArham = false;
+  bool _hasOtherUnrepresentedHeirs = false;
+  bool _hasSpecialInheritanceCase = false;
   bool _showResult = false;
   InheritanceResult? _result;
 
@@ -52,12 +59,15 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
       father: _father > 0,
       mother: _mother > 0,
       grandfather: _grandfather > 0,
-      grandmother: _grandmother > 0,
+      maternalGrandmother: _maternalGrandmother > 0,
+      paternalGrandmother: _paternalGrandmother > 0,
       sons: _sons,
       daughters: _daughters,
       sonsOfSon: _sonsOfSon,
       daughtersOfSon: _daughtersOfSon,
       fullBrothers: _fullBrothers,
+      fullBrotherSons: _fullBrotherSons,
+      paternalBrotherSons: _paternalBrotherSons,
       fullSisters: _fullSisters,
       paternalBrothers: _paternalBrothers,
       paternalSisters: _paternalSisters,
@@ -66,6 +76,10 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
       paternalUncles: _paternalUncles,
       fullMaleCousins: _fullMaleCousins,
       paternalMaleCousins: _paternalMaleCousins,
+      hasInheritanceImpediment: _hasInheritanceImpediment,
+      hasDhawuAlArham: _hasDhawuAlArham,
+      hasOtherUnrepresentedHeirs: _hasOtherUnrepresentedHeirs,
+      hasSpecialInheritanceCase: _hasSpecialInheritanceCase,
     );
     setState(() {
       _result = InheritanceEngine.calculate(input);
@@ -98,7 +112,14 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
             _counter('الأب', _father, (v) => setState(() => _father = v.clamp(0, 1).toInt())),
             _counter('الأم', _mother, (v) => setState(() => _mother = v.clamp(0, 1).toInt())),
             _counter('الجد الصحيح', _grandfather, (v) => setState(() => _grandfather = v.clamp(0, 1).toInt())),
-            _counter('الجدة', _grandmother, (v) => setState(() => _grandmother = v.clamp(0, 1).toInt())),
+            _counter('أم الأم (الجدة من جهة الأم)', _maternalGrandmother, (v) => setState(() => _maternalGrandmother = v.clamp(0, 1).toInt())),
+            _counter('أم الأب (الجدة من جهة الأب)', _paternalGrandmother, (v) => setState(() => _paternalGrandmother = v.clamp(0, 1).toInt())),
+          ]),
+          _accordion('التحقق من الحالات الخاصة', Icons.fact_check_rounded, [
+            _switch('يوجد مانع إرث لدى أحد الورثة (كالقتل أو اختلاف الدين)', _hasInheritanceImpediment, (v) => setState(() => _hasInheritanceImpediment = v)),
+            _switch('يوجد ذوو أرحام غير مدخلين (كالأخوال والخالات وأولاد الأخوات)', _hasDhawuAlArham, (v) => setState(() => _hasDhawuAlArham = v)),
+            _switch('يوجد وارث آخر غير موجود في الخانات', _hasOtherUnrepresentedHeirs, (v) => setState(() => _hasOtherUnrepresentedHeirs = v)),
+            _switch('توجد حالة خاصة: حمل أو مفقود أو خنثى مشكل أو وفاة متزامنة أو تعدد جهة الإرث', _hasSpecialInheritanceCase, (v) => setState(() => _hasSpecialInheritanceCase = v)),
           ]),
           _accordion('الفروع والإخوة', Icons.groups_rounded, [
             _counter('الأبناء الذكور', _sons, (v) => setState(() => _sons = v.clamp(0, 50).toInt())),
@@ -106,6 +127,8 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
             _counter('أبناء الابن', _sonsOfSon, (v) => setState(() => _sonsOfSon = v.clamp(0, 50).toInt())),
             _counter('بنات الابن', _daughtersOfSon, (v) => setState(() => _daughtersOfSon = v.clamp(0, 50).toInt())),
             _counter('الإخوة الأشقاء', _fullBrothers, (v) => setState(() => _fullBrothers = v.clamp(0, 50).toInt())),
+            _counter('أبناء الإخوة الأشقاء', _fullBrotherSons, (v) => setState(() => _fullBrotherSons = v.clamp(0, 50).toInt())),
+            _counter('أبناء الإخوة لأب', _paternalBrotherSons, (v) => setState(() => _paternalBrotherSons = v.clamp(0, 50).toInt())),
             _counter('الأخوات الشقيقات', _fullSisters, (v) => setState(() => _fullSisters = v.clamp(0, 50).toInt())),
             _counter('الإخوة لأب', _paternalBrothers, (v) => setState(() => _paternalBrothers = v.clamp(0, 50).toInt())),
             _counter('الأخوات لأب', _paternalSisters, (v) => setState(() => _paternalSisters = v.clamp(0, 50).toInt())),
@@ -211,9 +234,9 @@ class _InheritanceCalculatorScreenState extends State<InheritanceCalculatorScree
 
 class InheritanceInput {
   final double estate;
-  final bool deceasedMale, husband, father, mother, grandfather, grandmother;
-  final int wives, sons, daughters, sonsOfSon, daughtersOfSon, fullBrothers, fullSisters, paternalBrothers, paternalSisters, maternalSiblings, fullUncles, paternalUncles, fullMaleCousins, paternalMaleCousins;
-  const InheritanceInput({required this.estate, required this.deceasedMale, required this.wives, required this.husband, required this.father, required this.mother, required this.grandfather, required this.grandmother, required this.sons, required this.daughters, required this.sonsOfSon, required this.daughtersOfSon, required this.fullBrothers, required this.fullSisters, required this.paternalBrothers, required this.paternalSisters, required this.maternalSiblings, required this.fullUncles, required this.paternalUncles, required this.fullMaleCousins, required this.paternalMaleCousins});
+  final bool deceasedMale, husband, father, mother, grandfather, maternalGrandmother, paternalGrandmother, hasInheritanceImpediment, hasDhawuAlArham, hasOtherUnrepresentedHeirs, hasSpecialInheritanceCase;
+  final int wives, sons, daughters, sonsOfSon, daughtersOfSon, fullBrothers, fullBrotherSons, paternalBrotherSons, fullSisters, paternalBrothers, paternalSisters, maternalSiblings, fullUncles, paternalUncles, fullMaleCousins, paternalMaleCousins;
+  const InheritanceInput({required this.estate, required this.deceasedMale, required this.wives, required this.husband, required this.father, required this.mother, required this.grandfather, required this.maternalGrandmother, required this.paternalGrandmother, required this.sons, required this.daughters, required this.sonsOfSon, required this.daughtersOfSon, required this.fullBrothers, required this.fullBrotherSons, required this.paternalBrotherSons, required this.fullSisters, required this.paternalBrothers, required this.paternalSisters, required this.maternalSiblings, required this.fullUncles, required this.paternalUncles, required this.fullMaleCousins, required this.paternalMaleCousins, required this.hasInheritanceImpediment, required this.hasDhawuAlArham, required this.hasOtherUnrepresentedHeirs, required this.hasSpecialInheritanceCase});
 }
 
 class HeirShare {
@@ -244,6 +267,46 @@ class InheritanceEngine {
     final hasDesc = i.sons + i.daughters + i.sonsOfSon + i.daughtersOfSon > 0;
     final hasMaleDesc = i.sons + i.sonsOfSon > 0;
     final siblingCount = i.fullBrothers + i.fullSisters + i.paternalBrothers + i.paternalSisters + i.maternalSiblings;
+    final hasFullSiblings = i.fullBrothers + i.fullSisters > 0;
+    final hasPaternalSiblings = i.paternalBrothers + i.paternalSisters > 0;
+    final grandfatherSharesWithSiblings = i.grandfather && !i.father && !hasMaleDesc &&
+        (i.fullBrothers + i.paternalBrothers > 0 ||
+         ((i.daughters > 0 || i.daughtersOfSon > 0) && i.fullSisters + i.paternalSisters > 0));
+    final hasAnyHeir = i.wives > 0 || i.husband || i.father || i.mother ||
+        i.grandfather || i.maternalGrandmother || i.paternalGrandmother || hasDesc || siblingCount > 0 ||
+        i.fullBrotherSons > 0 || i.paternalBrotherSons > 0 ||
+        i.fullUncles > 0 || i.paternalUncles > 0 ||
+        i.fullMaleCousins > 0 || i.paternalMaleCousins > 0;
+
+    InheritanceResult unsupported(String message) => InheritanceResult(
+      shares: const [],
+      status: 'تحتاج المسألة إلى استكمال البيانات',
+      note: message,
+      steps: const ['لم تُعرض قسمة نهائية لعدم كفاية بيانات الورثة أو لوجود صورة تحتاج معالجة مستقلة.'],
+    );
+
+    if (i.hasInheritanceImpediment) {
+      return unsupported('أُشير إلى وجود مانع إرث لدى أحد الورثة. لا تكفي الحاسبة الحالية لتحديد أثر المانع على شخص بعينه؛ يجب تحديد الوارث والمانع وتطبيق أحكام المواد (304–306) قبل القسمة.');
+    }
+    if (i.hasDhawuAlArham) {
+      return unsupported('أُشير إلى وجود ذوي أرحام، والحاسبة لم تستكمل بعد إدخال أصنافهم وترتيبهم وفق المواد (326) وما بعدها. أُوقف الرد الآلي حتى لا يُحجب حق وارث غير مدخل.');
+    }
+    if (i.hasSpecialInheritanceCase) {
+      return unsupported('توجد حالة خاصة تتعلق بالحمل أو المفقود أو الخنثى المشكل أو الوفاة المتزامنة أو تعدد جهة الإرث. يلزم تطبيق المواد (306) و(329–332) بحسب الواقعة قبل توزيع التركة.');
+    }
+    if (i.hasOtherUnrepresentedHeirs) {
+      return unsupported('أُشير إلى وجود وارث غير ممثل في خانات الحاسبة. يجب إدخال جميع الورثة وتحديد درجاتهم قبل حساب الأنصبة.');
+    }
+    if (!hasAnyHeir) {
+      return unsupported('لم يتم إدخال أي وارث. أدخل جميع الورثة الموجودين قبل حساب التركة.');
+    }
+    if ((i.deceasedMale && i.husband) || (!i.deceasedMale && i.wives > 0)) {
+      return unsupported('بيانات الزوج أو الزوجات لا تتفق مع جنس المتوفى. صحح بيانات المتوفى والزوج قبل الحساب.');
+    }
+
+     if (i.grandfather && hasFullSiblings && hasPaternalSiblings) {
+      return unsupported('اجتمع الجد الصحيح مع إخوة أشقاء وإخوة لأب. يلزم تحديد مراتب الحجب والقوة بين الصنفين قبل تطبيق المادة (320)، ولذلك أُوقف الحساب منعاً لنتيجة غير موثوقة.');
+    }
 
     void add(String key, double value, String fraction, String reason) {
       if (value > 0) shares[key] = _Bucket(value, fraction, reason);
@@ -266,11 +329,20 @@ class InheritanceEngine {
       if (hasDesc) add('الأب', 1 / 6, '1/6', 'فرض الأب مع الفرع الوارث');
       // مع بنت/بنات فقط يأخذ الأب السدس والباقي تعصيباً، يعالج الباقي أدناه.
     } else if (i.grandfather && !i.father) {
-      if (hasDesc) add('الجد الصحيح', 1 / 6, '1/6', 'فرض الجد');
+      if (hasDesc && !grandfatherSharesWithSiblings) {
+        add('الجد الصحيح', 1 / 6, '1/6', 'فرض الجد مع الفرع الوارث وفق المادة (321).');
+      }
     }
 
-    if (i.grandmother && i.mother) notes.add('الجدة محجوبة بوجود الأم.');
-    if (i.grandmother && !i.mother) add('الجدة', 1 / 6, '1/6', 'فرض الجدة');
+    final eligibleGrandmothers = <String>[];
+    if (i.maternalGrandmother && !i.mother) eligibleGrandmothers.add('أم الأم');
+    if (i.paternalGrandmother && !i.mother && !i.father) eligibleGrandmothers.add('أم الأب');
+    if (eligibleGrandmothers.isNotEmpty) {
+      add('الجدات (${eligibleGrandmothers.length})', 1 / 6, '1/6', 'فرض الجدة أو الجدات المستحقات مجتمعـات.');
+      notes.add('احتُسبت الجدات من جهة الأم والأب بحسب المدخلات؛ لا تشمل هذه الشاشة الجدات الأعلى من الدرجة الأولى.');
+    }
+    if (i.mother && (i.maternalGrandmother || i.paternalGrandmother)) notes.add('الجدات محجوبات بوجود الأم.');
+    if (i.father && i.paternalGrandmother && !i.mother) notes.add('أم الأب محجوبة بوجود الأب، ولا يؤثر ذلك في استحقاق أم الأم إن أُدخلت.');
 
     // الإخوة لأم: يحجبون بالفرع الوارث وبالأب/الجد.
     if (i.maternalSiblings > 0 && !hasDesc && !i.father && !i.grandfather) {
@@ -301,8 +373,10 @@ class InheritanceEngine {
       }
     }
 
-    // الأخوات الشقيقات/لأب: يحجبهن الفرع الذكر والأب، وتصبح الأخوات الشقيقات عصبة مع البنات عند عدم وجود أخ شقيق.
-    final fullBlocked = hasMaleDesc || i.father || i.grandfather;
+    // أحكام الإخوة مع الجد لا تسقطهم آلياً: المادة (320) تجعل الجد كأخ،
+    // وتضمن له السدس على الأقل؛ أما الأخوات غير المعصبات فيأخذن فروضهن والجد الباقي.
+    final fullBlocked = hasMaleDesc || i.father ||
+        (i.grandfather && (i.fullBrothers > 0 || grandfatherSharesWithSiblings));
     if (i.fullBrothers > 0 && !fullBlocked) {
       // يأخذون الباقي كعصبة بعد الفروض.
     } else if (i.fullSisters > 0 && !fullBlocked && i.daughters == 0 && i.daughtersOfSon == 0) {
@@ -310,10 +384,17 @@ class InheritanceEngine {
       else add('الأخوات الشقيقات (${i.fullSisters})', 2 / 3, '2/3', 'فرض الأخوات الشقيقات');
     }
 
-    final paternalBlocked = fullBlocked || i.fullBrothers > 0 || i.fullSisters >= 2;
+    final paternalBlocked = hasMaleDesc || i.father ||
+        (i.grandfather && (i.paternalBrothers > 0 || grandfatherSharesWithSiblings)) ||
+        i.fullBrothers > 0 || i.fullSisters >= 2;
     if (i.paternalSisters > 0 && !paternalBlocked && i.paternalBrothers == 0 && i.daughters == 0 && i.daughtersOfSon == 0) {
-      if (i.paternalSisters == 1) add('الأخت لأب', 1 / 2, '1/2', 'فرض الأخت لأب');
-      else add('الأخوات لأب (${i.paternalSisters})', 2 / 3, '2/3', 'فرض الأخوات لأب');
+      if (i.fullSisters == 1) {
+        add('الأخوات لأب (${i.paternalSisters})', 1 / 6, '1/6', 'تكملة الثلثين مع الأخت الشقيقة الواحدة');
+      } else if (i.paternalSisters == 1) {
+        add('الأخت لأب', 1 / 2, '1/2', 'فرض الأخت لأب');
+      } else {
+        add('الأخوات لأب (${i.paternalSisters})', 2 / 3, '2/3', 'فرض الأخوات لأب');
+      }
     }
 
     // الأم الخاصة في مسألتي زوج/أبوين أو زوجة/أبوين: ثلث الباقي لا ثلث جميع التركة.
@@ -322,9 +403,42 @@ class InheritanceEngine {
       shares['الأم'] = _Bucket((1 - spouse) / 3, '1/3 من الباقي', 'ثلث الباقي في مسألة الأبوين');
     }
 
+    // إذا كان الجد مع أخوات غير معصبات، يأخذ الباقي؛ فإن كان أقل من السدس
+    // استحق السدس فرضاً وفق المادة (320/ب)، وتطبق قاعدة العول عند تجاوز مجموع الفروض.
+    final grandfatherWithUnasabbatedSisters = i.grandfather && !i.father &&
+        i.fullBrothers == 0 && i.paternalBrothers == 0 &&
+        (i.fullSisters + i.paternalSisters > 0) &&
+        i.daughters == 0 && i.daughtersOfSon == 0;
     var fixed = shares.values.fold(0.0, (a, b) => a + b.share);
+    // المسألة المشتركة: إذا استغرقت الفروض التركة مع الإخوة لأم وأخ شقيق،
+    // نصت المادة (313) على مشاركة الأخ الشقيق لهم في الثلث.
+    if (i.maternalSiblings > 0 && i.fullBrothers > 0 &&
+        !hasDesc && !i.father && i.mother && (i.husband || i.wives > 0) &&
+        fixed >= 0.999999) {
+      return unsupported('هذه صورة المسألة المشتركة المنصوص عليها في المادة (313)؛ يشترك الأخ الشقيق مع الإخوة لأم في الثلث عند استغراق الفروض التركة. لم تُنفذ المشاركة آلياً بعد، لذلك أُوقف الحساب حتى لا تُعرض قسمة خاطئة.');
+    }
+    if (grandfatherWithUnasabbatedSisters && (1 - fixed) < (1 / 6)) {
+      add('الجد الصحيح', 1 / 6, '1/6', 'فرض الجد عند نقص الباقي عن السدس وفق المادة (320/ب).');
+      fixed = shares.values.fold(0.0, (a, b) => a + b.share);
+    }
+    final grandfatherSharesAsResiduary = i.grandfather && !i.father && !hasMaleDesc &&
+        (i.fullBrothers + i.paternalBrothers > 0 ||
+         ((i.daughters > 0 || i.daughtersOfSon > 0) &&
+          i.fullSisters + i.paternalSisters > 0));
+    if (grandfatherSharesAsResiduary && !shares.containsKey('الجد الصحيح')) {
+      final siblingsWeight = i.fullBrothers * 2 + i.fullSisters +
+          i.paternalBrothers * 2 + i.paternalSisters;
+      final grandfatherWeight = 2;
+      final totalWeight = siblingsWeight + grandfatherWeight;
+      final shareByMuqasama = (1 - fixed) * grandfatherWeight / totalWeight;
+      if (shareByMuqasama < (1 / 6)) {
+        add('الجد الصحيح', 1 / 6, '1/6',
+            'استحق الجد السدس لئلا تنقصه المقاسمة عنه وفق المادة (320/أ).');
+        fixed = shares.values.fold(0.0, (a, b) => a + b.share);
+      }
+    }
     var remainder = 1 - fixed;
-    var status = 'قسمة أصلية';
+    var status = 'حساب أولي وفق الورثة المدخلين';
 
     if (fixed > 1.0000001) {
       // العول: تخفيض جميع أصحاب الفروض بنسبة مجموع فروضهم.
@@ -360,11 +474,32 @@ class InheritanceEngine {
       }
     }
 
+    // تحديث كسر كل وارث بعد العول أو الرد؛ لا نعرض الفرض الأصلي إذا تغير نصيبه.
+    String exactFraction(double value) {
+      if (value.abs() < 0.0000001) return '0';
+      for (var denominator = 1; denominator <= 10000; denominator++) {
+        final numerator = (value * denominator).round();
+        if ((value - numerator / denominator).abs() < 0.0000000001) {
+          int gcd(int a, int b) => b == 0 ? a : gcd(b, a % b);
+          final divisor = gcd(numerator.abs(), denominator);
+          return '${numerator ~/ divisor}/${denominator ~/ divisor}';
+        }
+      }
+      return '${(value * 100).toStringAsFixed(3)}%';
+    }
+    for (final bucket in shares.values) {
+      bucket.fraction = exactFraction(bucket.share);
+    }
+
     // عرض الحجب بعد الحساب فقط: لا نخفي أي وارث أثناء الإدخال.
     final output = <HeirShare>[];
 
     List<String> individualDetails(String name, double totalAmount) {
       String money(double value) => '${value.toStringAsFixed(2)} ريال';
+      if (name.startsWith('الجدات (') && eligibleGrandmothers.isNotEmpty) {
+        final each = totalAmount / eligibleGrandmothers.length;
+        return eligibleGrandmothers.map((name) => '$name: ${money(each)}').toList();
+      }
       if (i.deceasedMale && name.startsWith('الزوجات (') && i.wives > 0) {
         final each = totalAmount / i.wives;
         return List.generate(i.wives, (index) => 'الزوجة ${index + 1}: ${money(each)}');
@@ -401,6 +536,14 @@ class InheritanceEngine {
           ...List.generate(i.paternalSisters, (index) => 'الأخت لأب ${index + 1}: ${money(unit)} — سهم واحد'),
         ];
       }
+      if (name.startsWith('أبناء الإخوة الأشقاء (') && i.fullBrotherSons > 0) {
+        final each = totalAmount / i.fullBrotherSons;
+        return List.generate(i.fullBrotherSons, (index) => 'ابن الأخ الشقيق ${index + 1}: ${money(each)}');
+      }
+      if (name.startsWith('أبناء الإخوة لأب (') && i.paternalBrotherSons > 0) {
+        final each = totalAmount / i.paternalBrotherSons;
+        return List.generate(i.paternalBrotherSons, (index) => 'ابن الأخ لأب ${index + 1}: ${money(each)}');
+      }
       if (name.startsWith('الإخوة والأخوات لأم (') && i.maternalSiblings > 0) {
         final each = totalAmount / i.maternalSiblings;
         return List.generate(i.maternalSiblings, (index) => 'الوارث لأم ${index + 1}: ${money(each)} — سهم واحد');
@@ -426,24 +569,51 @@ class InheritanceEngine {
     void blockedIf(bool condition, String name, String reason) {
       if (condition) blocked.add(HeirShare('$name — $reason', 'محجوب', 0));
     }
-    if (i.sons > 0) {
-      blockedIf(i.fullUncles > 0, 'العم الشقيق', 'محجوب بالابن الذكر.');
-      blockedIf(i.paternalUncles > 0, 'العم لأب', 'محجوب بالابن الذكر.');
-      blockedIf(i.fullMaleCousins > 0, 'ابن العم الشقيق', 'محجوب بالابن الذكر.');
-      blockedIf(i.paternalMaleCousins > 0, 'ابن العم لأب', 'محجوب بالابن الذكر.');
-      blockedIf(i.fullBrothers > 0, 'الإخوة الأشقاء', 'محجوبون بالابن الذكر.');
-      blockedIf(i.paternalBrothers > 0, 'الإخوة لأب', 'محجوبون بالابن الذكر.');
+    if (hasMaleDesc) {
+      blockedIf(i.fullUncles > 0, 'الأعمام الأشقاء', 'محجوبون بالفرع الوارث الذكر.');
+      blockedIf(i.paternalUncles > 0, 'الأعمام لأب', 'محجوبون بالفرع الوارث الذكر.');
+      blockedIf(i.fullMaleCousins > 0, 'أبناء الأعمام الأشقاء', 'محجوبون بالفرع الوارث الذكر.');
+      blockedIf(i.paternalMaleCousins > 0, 'أبناء الأعمام لأب', 'محجوبون بالفرع الوارث الذكر.');
+      blockedIf(i.fullBrothers > 0 || i.fullSisters > 0, 'الإخوة والأخوات الأشقاء', 'محجوبون بالفرع الوارث الذكر.');
+      blockedIf(i.paternalBrothers > 0 || i.paternalSisters > 0, 'الإخوة والأخوات لأب', 'محجوبون بالفرع الوارث الذكر.');
+      blockedIf(i.fullBrotherSons > 0, 'أبناء الإخوة الأشقاء', 'محجوبون بالفرع الوارث الذكر.');
+      blockedIf(i.paternalBrotherSons > 0, 'أبناء الإخوة لأب', 'محجوبون بالفرع الوارث الذكر.');
     } else {
-      blockedIf(i.fullUncles > 0 && (i.father || i.grandfather), 'العم الشقيق', 'محجوب بالأب أو الجد الصحيح.');
-      blockedIf(i.paternalUncles > 0 && (i.father || i.grandfather || i.fullUncles > 0), 'العم لأب', 'محجوب بالأب أو الجد الصحيح أو العم الشقيق.');
-      blockedIf(i.fullMaleCousins > 0 && (i.father || i.grandfather || i.fullUncles > 0), 'ابن العم الشقيق', 'محجوب بمن هو أقرب منه من العصبات.');
-      blockedIf(i.paternalMaleCousins > 0 && (i.father || i.grandfather || i.fullUncles > 0 || i.fullMaleCousins > 0 || i.paternalUncles > 0), 'ابن العم لأب', 'محجوب بمن هو أقرب منه من العصبات.');
+      if (i.father) {
+        blockedIf(i.fullBrothers > 0 || i.fullSisters > 0, 'الإخوة والأخوات الأشقاء', 'محجوبون بالأب.');
+        blockedIf(i.paternalBrothers > 0 || i.paternalSisters > 0, 'الإخوة والأخوات لأب', 'محجوبون بالأب.');
+        blockedIf(i.fullBrotherSons > 0, 'أبناء الإخوة الأشقاء', 'محجوبون بالأب.');
+        blockedIf(i.paternalBrotherSons > 0, 'أبناء الإخوة لأب', 'محجوبون بالأب.');
+      } else {
+        blockedIf(i.fullBrotherSons > 0 && i.paternalBrotherSons > 0, 'أبناء الإخوة لأب', 'محجوبون بابن الأخ الشقيق الأقرب.');
+        if (i.grandfather) {
+          blockedIf(i.fullBrotherSons > 0, 'أبناء الإخوة الأشقاء', 'محجوبون بالجد الصحيح.');
+          blockedIf(i.paternalBrotherSons > 0, 'أبناء الإخوة لأب', 'محجوبون بالجد الصحيح.');
+        }
+        if (i.fullBrothers > 0) {
+          blockedIf(i.paternalBrothers > 0 || i.paternalSisters > 0, 'الإخوة والأخوات لأب', 'محجوبون بالأخ الشقيق الأقرب.');
+          blockedIf(i.fullBrotherSons > 0 || i.paternalBrotherSons > 0, 'أبناء الإخوة', 'محجوبون بالأخ الأقرب.');
+        } else if (i.paternalBrothers > 0) {
+          blockedIf(i.fullBrotherSons > 0 || i.paternalBrotherSons > 0, 'أبناء الإخوة', 'محجوبون بالأخ لأب الأقرب.');
+        } else if (i.fullSisters >= 2) {
+          blockedIf(i.paternalSisters > 0, 'الأخوات لأب', 'محجوبات بالأختين الشقيقتين فأكثر.');
+        } else if (i.fullSisters > 0 && (i.daughters > 0 || i.daughtersOfSon > 0)) {
+          blockedIf(i.paternalBrothers > 0 || i.paternalSisters > 0, 'الإخوة والأخوات لأب', 'محجوبون بالأخت الشقيقة العاصبة مع الغير.');
+        }
+      }
+      blockedIf(i.fullUncles > 0 && (i.father || i.grandfather || i.fullBrothers > 0 || i.paternalBrothers > 0 || i.fullBrotherSons > 0 || i.paternalBrotherSons > 0), 'الأعمام الأشقاء', 'محجوبون بعاصب أقرب.');
+      blockedIf(i.paternalUncles > 0 && (i.father || i.grandfather || i.fullUncles > 0 || i.fullBrothers > 0 || i.paternalBrothers > 0 || i.fullBrotherSons > 0 || i.paternalBrotherSons > 0), 'الأعمام لأب', 'محجوبون بعاصب أقرب.');
+      blockedIf(i.fullBrotherSons > 0 && (i.father || i.grandfather || i.fullBrothers > 0 || i.paternalBrothers > 0), 'أبناء الإخوة الأشقاء', 'محجوبون بأصل ذكر أو أخ أقرب.');
+      blockedIf(i.paternalBrotherSons > 0 && (i.father || i.grandfather || i.fullBrothers > 0 || i.paternalBrothers > 0 || i.fullBrotherSons > 0), 'أبناء الإخوة لأب', 'محجوبون بعاصب أقرب.');
+      blockedIf(i.fullMaleCousins > 0 && (i.father || i.grandfather || i.fullUncles > 0 || i.paternalUncles > 0 || i.fullBrothers > 0 || i.paternalBrothers > 0 || i.fullBrotherSons > 0 || i.paternalBrotherSons > 0), 'أبناء الأعمام الأشقاء', 'محجوبون بعاصب أقرب.');
+      blockedIf(i.paternalMaleCousins > 0 && (i.father || i.grandfather || i.fullUncles > 0 || i.paternalUncles > 0 || i.fullMaleCousins > 0 || i.fullBrothers > 0 || i.paternalBrothers > 0 || i.fullBrotherSons > 0 || i.paternalBrotherSons > 0), 'أبناء الأعمام لأب', 'محجوبون بعاصب أقرب.');
     }
-    if (i.father || i.grandfather) {
-      blockedIf(i.fullBrothers > 0, 'الإخوة الأشقاء', 'محجوبون بالأب أو الجد الصحيح.');
-      blockedIf(i.paternalBrothers > 0, 'الإخوة لأب', 'محجوبون بالأب أو الجد الصحيح.');
+    blockedIf(i.grandfather && i.father, 'الجد الصحيح', 'محجوب بالأب.');
+    if (i.mother && (i.maternalGrandmother || i.paternalGrandmother)) {
+      blockedIf(true, 'الجدات', 'محجوبات بالأم.');
+    } else if (i.father && i.paternalGrandmother) {
+      blockedIf(true, 'أم الأب', 'محجوبة بالأب.');
     }
-    if (i.mother) blockedIf(i.grandmother, 'الجدة', 'محجوبة بالأم.');
     if (i.maternalSiblings > 0 && (hasDesc || i.father || i.grandfather)) {
       blockedIf(true, 'الإخوة والأخوات لأم', 'محجوبون بالفرع الوارث أو الأصل الذكر.');
     }
@@ -455,9 +625,10 @@ class InheritanceEngine {
     });
 
     if (remainder > 0.000001) notes.add('بقي جزء من التركة دون وارث مُدخل في الحاسبة؛ أضف بقية الورثة إن وجدوا.');
-    final note = notes.isEmpty
-        ? 'الحساب مبني على الورثة الذين أدخلتهم. يلزم التحقق من جميع الورثة والموانع والوصايا والديون قبل اعتماد القسمة.'
-        : notes.join('\n');
+    final note = [
+      'تنبيه: الحاسبة لا تشمل جميع صور الإرث ودرجات القرابة؛ ولا تعتمد هذه النتيجة نهائياً قبل مراجعة جميع الورثة والموانع والديون والوصايا مع مختص في الفرائض.',
+      if (notes.isNotEmpty) notes.join('\n'),
+    ].join('\n');
 
     return InheritanceResult(shares: output, status: status, note: note, steps: notes);
   }
@@ -479,21 +650,82 @@ class InheritanceEngine {
     }
     if (i.grandfather && !i.father) {
       final old = shares['الجد الصحيح'];
+      final hasSiblingClass = i.fullBrothers + i.fullSisters + i.paternalBrothers + i.paternalSisters > 0;
+      final sistersOnlyWithoutDaughters = hasSiblingClass &&
+          i.fullBrothers == 0 && i.paternalBrothers == 0 &&
+          i.daughters == 0 && i.daughtersOfSon == 0;
+      if (sistersOnlyWithoutDaughters) {
+        if (old != null) return null; // أخذ الجد السدس فرضاً عند نقص الباقي.
+        return _Residue({'الجد الصحيح': 1}, 'الباقي للجد الصحيح تعصيباً بعد فروض الأخوات وفق المادة (320/ب).');
+      }
+      if (hasSiblingClass && (i.fullBrothers + i.paternalBrothers > 0 ||
+          i.daughters > 0 || i.daughtersOfSon > 0)) {
+        final weights = <String, int>{};
+        final siblingKey = i.fullBrothers + i.fullSisters > 0
+            ? 'الإخوة والأخوات الأشقاء (${i.fullBrothers + i.fullSisters})'
+            : 'الإخوة والأخوات لأب (${i.paternalBrothers + i.paternalSisters})';
+        final siblingWeight = i.fullBrothers + i.fullSisters > 0
+            ? i.fullBrothers * 2 + i.fullSisters
+            : i.paternalBrothers * 2 + i.paternalSisters;
+        if (old != null) {
+          // سبق تثبيت السدس للجد؛ يوزع ما بقي على الإخوة وحدهم.
+          return _Residue({siblingKey: siblingWeight},
+              'استحق الجد السدس، وقُسم الباقي على الإخوة وفق المادة (320/أ).');
+        }
+        weights['الجد الصحيح'] = 2;
+        weights[siblingKey] = siblingWeight;
+        return _Residue(weights,
+            'قاسم الجد الإخوة والأخوات كأخ، للذكر مثل حظ الأنثيين، مع ضمان ألا ينقص نصيبه عن السدس وفق المادة (320/أ).');
+      }
       if (old != null || !hasDesc) return _Residue({'الجد الصحيح': 1}, 'الباقي للجد الصحيح تعصيباً.');
     }
     if (i.fullBrothers > 0 && !hasMaleDesc && !i.father && !i.grandfather) {
       final map = <String, int>{'الإخوة والأخوات الأشقاء (${i.fullBrothers + i.fullSisters})': i.fullBrothers * 2 + i.fullSisters};
       return _Residue(map, 'الباقي للإخوة والأخوات الأشقاء تعصيباً، للذكر مثل حظ الأنثيين.');
     }
+    // الأخت الشقيقة مع البنت أو بنت الابن عصبة مع الغير، وتقدم على الإخوة لأب.
+    if (i.fullSisters > 0 && !hasMaleDesc && !i.father && !i.grandfather &&
+        (i.daughters > 0 || i.daughtersOfSon > 0)) {
+      return _Residue({'الأخوات الشقيقات (${i.fullSisters})': i.fullSisters},
+          'الأخوات الشقيقات عصبة مع الغير مع البنات أو بنات الابن.');
+    }
+    if (i.paternalSisters > 0 && i.paternalBrothers == 0 && !hasMaleDesc && !i.father && !i.grandfather &&
+        i.fullSisters == 0 && (i.daughters > 0 || i.daughtersOfSon > 0)) {
+      return _Residue({'الأخوات لأب (${i.paternalSisters})': i.paternalSisters},
+          'الأخوات لأب عصبة مع الغير مع البنات عند تحقق شروط الحجب.');
+    }
     if (i.paternalBrothers > 0 && !hasMaleDesc && !i.father && !i.grandfather && i.fullBrothers == 0) {
       final map = <String, int>{'الإخوة والأخوات لأب (${i.paternalBrothers + i.paternalSisters})': i.paternalBrothers * 2 + i.paternalSisters};
       return _Residue(map, 'الباقي للإخوة والأخوات لأب تعصيباً.');
     }
-    if (i.fullSisters > 0 && !hasMaleDesc && !i.father && !i.grandfather && (i.daughters > 0 || i.daughtersOfSon > 0)) {
-      return _Residue({'الأخوات الشقيقات (${i.fullSisters})': i.fullSisters}, 'الأخوات الشقيقات عصبة مع الغير مع البنات.');
+    // أبناء الإخوة عصبة بالنفس، ويتقدم ابن الأخ الشقيق على ابن الأخ لأب، وكلاهما قبل الأعمام.
+    if (i.fullBrotherSons > 0 && !hasMaleDesc && !i.father && !i.grandfather) {
+      return _Residue({'أبناء الإخوة الأشقاء (${i.fullBrotherSons})': i.fullBrotherSons},
+          'الباقي لأبناء الإخوة الأشقاء تعصيباً، وهم مقدمون على الأعمام.');
     }
-    if (i.paternalSisters > 0 && !hasMaleDesc && !i.father && !i.grandfather && i.fullSisters == 0 && (i.daughters > 0 || i.daughtersOfSon > 0)) {
-      return _Residue({'الأخوات لأب (${i.paternalSisters})': i.paternalSisters}, 'الأخوات لأب عصبة مع الغير مع البنات عند تحقق شروط الحجب.');
+    if (i.paternalBrotherSons > 0 && !hasMaleDesc && !i.father && !i.grandfather && i.fullBrotherSons == 0) {
+      return _Residue({'أبناء الإخوة لأب (${i.paternalBrotherSons})': i.paternalBrotherSons},
+          'الباقي لأبناء الإخوة لأب تعصيباً بعد عدم وجود ابن أخ شقيق.');
+    }
+
+    // ترتيب العصبات بالنفس: العم الشقيق ثم العم لأب ثم ابن العم الشقيق ثم ابن العم لأب.
+    if (i.fullUncles > 0 && !hasMaleDesc && !i.father && !i.grandfather) {
+      return _Residue({'الأعمام الأشقاء (${i.fullUncles})': i.fullUncles},
+          'الباقي للعم أو الأعمام الأشقاء تعصيباً.');
+    }
+    if (i.paternalUncles > 0 && !hasMaleDesc && !i.father && !i.grandfather && i.fullUncles == 0) {
+      return _Residue({'الأعمام لأب (${i.paternalUncles})': i.paternalUncles},
+          'الباقي للعم أو الأعمام لأب تعصيباً.');
+    }
+    if (i.fullMaleCousins > 0 && !hasMaleDesc && !i.father && !i.grandfather &&
+        i.fullUncles == 0 && i.paternalUncles == 0) {
+      return _Residue({'أبناء الأعمام الأشقاء (${i.fullMaleCousins})': i.fullMaleCousins},
+          'الباقي لأبناء الأعمام الأشقاء تعصيباً.');
+    }
+    if (i.paternalMaleCousins > 0 && !hasMaleDesc && !i.father && !i.grandfather &&
+        i.fullUncles == 0 && i.paternalUncles == 0 && i.fullMaleCousins == 0) {
+      return _Residue({'أبناء الأعمام لأب (${i.paternalMaleCousins})': i.paternalMaleCousins},
+          'الباقي لأبناء الأعمام لأب تعصيباً.');
     }
     return null;
   }
