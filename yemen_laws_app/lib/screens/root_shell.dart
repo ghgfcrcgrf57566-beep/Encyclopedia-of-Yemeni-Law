@@ -16,6 +16,7 @@ import 'supreme_court_screen.dart';
 import 'library_screen.dart';
 import 'legal_ai/legal_ai_screen.dart';
 import 'legal_tools_screen.dart';
+import 'account_settings_screen.dart';
 
 class RootShell extends StatelessWidget {
   const RootShell({super.key});
@@ -139,7 +140,20 @@ class _HomeTitle extends StatelessWidget {
         style: IconButton.styleFrom(backgroundColor: isDark ? const Color(0x441A100B) : const Color(0xCCFFFFFF), side: BorderSide(color: isDark ? const Color(0x88E1C28C) : AppColors.lightDivider), shape: const CircleBorder(), padding: const EdgeInsets.all(10)),
       ),
       Expanded(child: Text(AppConstants.appNameAr, textAlign: TextAlign.center, style: TextStyle(color: isDark ? const Color(0xFFE2BA70) : AppColors.bronzeOnLight, fontSize: 27, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: .2, shadows: isDark ? const [Shadow(color: Colors.black87, blurRadius: 10, offset: Offset(0, 4)), Shadow(color: Color(0x663A210C), blurRadius: 18)] : const []))),
-      const SizedBox(width: 48),
+      IconButton(
+        tooltip: 'الحساب والإعدادات',
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const AccountSettingsScreen()),
+        ),
+        icon: Icon(Icons.menu_rounded, size: 27, color: isDark ? AppColors.softGold : AppColors.bronzeOnLight),
+        style: IconButton.styleFrom(
+          backgroundColor: isDark ? const Color(0x441A100B) : const Color(0xCCFFFFFF),
+          side: BorderSide(color: isDark ? const Color(0x88E1C28C) : AppColors.lightDivider),
+          shape: const CircleBorder(),
+          padding: const EdgeInsets.all(10),
+        ),
+      ),
+
     ]);
   }
 }
