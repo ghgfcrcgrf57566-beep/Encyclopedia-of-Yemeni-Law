@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/constants.dart';
 import '../core/theme.dart';
 import '../data/db_helper.dart';
+import '../providers/settings_provider.dart';
+import 'package:provider/provider.dart';
 import 'feedback/feedback_screen.dart';
 
 class AccountSettingsScreen extends StatefulWidget {
@@ -91,6 +92,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final accent = context.accent;
+    final settings = context.watch<SettingsProvider>();
     return Scaffold(
       appBar: AppBar(title: const Text('حسابي والإعدادات')),
       body: ListView(
@@ -155,18 +157,38 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
           _SectionTitle(title: 'تخصيص واجهة التطبيق', icon: Icons.palette_outlined),
           const SizedBox(height: 8),
           _SettingsPanel(children: [
-            ListTile(
-              leading: Icon(Icons.dark_mode_outlined, color: accent),
-              title: const Text('مظهر التطبيق'),
-              subtitle: const Text('يمكنك التبديل بين الوضع الليلي والنهاري من زر المظهر في الصفحة الرئيسية.'),
-              trailing: Icon(Icons.check_circle_outline, color: accent),
+            SwitchListTile(
+              secondary: Icon(Icons.dark_mode_outlined, color: accent),
+              title: const Text('الوضع الليلي'),
+              subtitle: const Text('إيقافه يفعّل المظهر النهاري.'),
+              value: settings.themeMode == ThemeMode.dark,
+              onChanged: (enabled) => settings.setThemeMode(enabled ? ThemeMode.dark : ThemeMode.light),
             ),
             const Divider(height: 1),
             ListTile(
               leading: Icon(Icons.text_fields_rounded, color: accent),
               title: const Text('حجم خط المواد القانونية'),
-              subtitle: const Text('يمكن تعديل حجم الخط من شريط أدوات قراءة المادة القانونية.'),
-              trailing: Icon(Icons.tune_rounded, color: accent),
+              subtitle: Text('الحجم الحالي: ${(settings.fontScale * 100).round()}٪'),
+              trailing: Wrap(
+                spacing: 2,
+                children: [
+                  IconButton(
+                    tooltip: 'تصغير الخط',
+                    onPressed: settings.fontScale > SettingsProvider.minFontScale ? settings.decreaseFontScale : null,
+                    icon: const Icon(Icons.remove_circle_outline),
+                  ),
+                  IconButton(
+                    tooltip: 'تكبير الخط',
+                    onPressed: settings.fontScale < SettingsProvider.maxFontScale ? settings.increaseFontScale : null,
+                    icon: const Icon(Icons.add_circle_outline),
+                  ),
+                  IconButton(
+                    tooltip: 'إعادة ضبط الخط',
+                    onPressed: settings.resetFontScale,
+                    icon: const Icon(Icons.restart_alt_rounded),
+                  ),
+                ],
+              ),
             ),
           ]),
           const SizedBox(height: 20),
