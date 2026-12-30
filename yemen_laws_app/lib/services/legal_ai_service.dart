@@ -238,8 +238,14 @@ class LegalAiService {
   }
 
   String? _extractRequestedArticleNumber(String question) {
-    final match = RegExp(r'(?:الماده|المادة|ماده|مادة)\s*(?:رقم\s*)?(\d+)').firstMatch(_normalize(question));
-    return match?.group(1);
+    final match = RegExp(r'(?:الماده|المادة|ماده|مادة)\s*(?:رقم\s*)?([0-9٠-٩۰-۹]+)')
+        .firstMatch(_normalize(question));
+    final value = match?.group(1);
+    if (value == null) return null;
+    return value.replaceAllMapped(RegExp(r'[٠-٩۰-۹]'), (digit) {
+      final code = digit[0]!.codeUnitAt(0);
+      return (code >= 0x06F0 ? code - 0x06F0 : code - 0x0660).toString();
+    });
   }
 
   Future<Law?> _resolveLawScope(List<Law> laws, String scope) async {
