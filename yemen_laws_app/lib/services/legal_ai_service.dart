@@ -119,33 +119,61 @@ class LegalAiService {
       );
     }
 
-    final plan = await _planSearchWithGemini(q, requestedScope, history);
-    final queries = <String>{
-      ...plan.queries.where((v) => v.trim().isNotEmpty),
-      q,
-    }.take(4).toList();
-
+    // ابدأ دائماً بقاعدة SQLite بالسؤال الأصلي قبل الاستعانة بالذكاء الاصطناعي.
+    // إذا تعطل Gemini أو تجاوز المهلة، لا نخسر النتائج القانونية المحلية.
     final candidates = <Madda>[];
     final seen = <int>{};
-    for (final query in queries) {
-      final rows = await _searchLocal(query, lawId: selectedLaw?.id, limit: 40);
-      for (final row in rows) {
-        if (seen.add(row.id)) candidates.add(row);
-      }
-      if (candidates.length >= 40) break;
+    final directRows = await _searchLocal(q, lawId: selectedLaw?.id, limit: 40);
+    for (final row in directRows) {
+      if (seen.add(row.id)) candidates.add(row);
     }
 
-    final ranked = await _rankLocalCandidatesWithGemini(q, requestedScope, candidates, history);
-    if (ranked.isNotEmpty) {
-      final answer = await _answerFromLocalWithGemini(q, requestedScope, ranked, history);
-      final review = await _reviewFinalAnswerWithGemini(q, requestedScope, answer, ranked, history);
-      if (review.isMatch) {
-        await _saveHistory(q, answer, 'local_sources_explained');
-        return LegalAiResult(answer: answer, sources: const [], conversationId: conversationId, responseSource: 'local_sources_explained');
+    try {
+      // لا نطلب من Gemini توسيع البحث إلا عندما لا تكفي نتائج البحث المحلي المباشر.
+      if (candidates.length < 8) {
+        final plan = await _planSearchWithGemini(q, requestedScope, history);
+        final queries = <String>{
+          ...plan.queries.where((v) => v.trim().isNotEmpty),
+          q,
+        }.take(4).toList();
+        for (final query in queries) {
+          final rows = await _searchLocal(query, lawId: selectedLaw?.id, limit: 40);
+          for (final row in rows) {
+            if (seen.add(row.id)) candidates.add(row);
+          }
+          if (candidates.length >= 40) break;
+        }
       }
-      const retry = 'حاول مرة أخرى.';
-      await _saveHistory(q, retry, 'answer_review_failed');
-      return LegalAiResult(answer: retry, sources: const [], conversationId: conversationId, responseSource: 'answer_review_failed');
+
+      final ranked = await _rankLocalCandidatesWithGemini(q, requestedScope, candidates, history);
+      if (ranked.isNotEmpty) {
+        final answer = await _answerFromLocalWithGemini(q, requestedScope, ranked, history);
+        final review = await _reviewFinalAnswerWithGemini(q, requestedScope, answer, ranked, history);
+        if (review.isMatch) {
+          await _saveHistory(q, answer, 'local_sources_explained');
+          return LegalAiResult(
+            answer: answer,
+            sources: ranked.map(LegalAiSource.fromMadda).toList(),
+            conversationId: conversationId,
+            responseSource: 'local_sources_explained',
+          );
+        }
+      }
+    } catch (_) {
+      // استخدم النصوص المحلية أدناه عند فشل الشبكة أو Gemini أو المراجعة.
+    }
+
+    if (candidates.isNotEmpty) {
+      final local = candidates.take(5).toList();
+      final answer = 'تعذر إكمال التحليل الذكي حالياً. عثرت الموسوعة على النصوص المحلية التالية؛ راجعها لتحديد مدى انطباقها على سؤالك:\n\n' +
+          local.map((m) => '${m.lawName ?? 'القوانين اليمنية'}، المادة ${m.number}:\n${m.body.trim()}').join('\n\n---\n\n');
+      await _saveHistory(q, answer, 'local_search_fallback');
+      return LegalAiResult(
+        answer: answer,
+        sources: local.map(LegalAiSource.fromMadda).toList(),
+        conversationId: conversationId,
+        responseSource: 'local_search_fallback',
+      );
     }
 
     // إذا لم يجد Gemini نصاً مناسباً داخل قاعدة التطبيق، ينتقل إلى معرفته القانونية.
