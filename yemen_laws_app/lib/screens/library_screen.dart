@@ -749,23 +749,168 @@ class _CategoryScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFF120D09),
-    appBar: AppBar(backgroundColor: const Color(0xFF21150D), centerTitle: true, title: Text(title, style: const TextStyle(color: Color(0xFFE5BE72), fontWeight: FontWeight.bold))),
-    body: GridView.builder(
-      padding: const EdgeInsets.all(12),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 420, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.55),
-      itemCount: categories.length,
-      itemBuilder: (_, i) {
-        final c = categories[i];
-        final count = _itemsFor(c.title).length;
-        return _CategoryCard(category: c, count: count, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _BookListScreen(
-          title: c.title, items: _itemsFor(c.title), onDownload: onDownload, onPause: onPause, downloaded: downloaded, progress: progress, onInfo: onInfo,
-          isSanhouriHub: c.title == 'الشروح والموسوعات' && !sharia,
-        ))));
-      },
-    ),
-  );
+  Widget build(BuildContext context) {
+    final populated = categories.where((category) => _itemsFor(category.title).isNotEmpty).toList();
+    final total = populated.fold<int>(0, (sum, category) => sum + _itemsFor(category.title).length);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF120D09),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF35131C), Color(0xFF180D10), Color(0xFF0D0907)],
+          ),
+        ),
+        child: Stack(
+          children: [
+            const Positioned.fill(child: IgnorePointer(child: _IslamicPatternBackground())),
+            SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                    child: Row(
+                      children: [
+                        _LibraryHeaderButton(
+                          icon: Icons.arrow_forward_rounded,
+                          tooltip: 'رجوع',
+                          onTap: () => Navigator.of(context).maybePop(),
+                        ),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              Icon(sharia ? Icons.menu_book_rounded : Icons.balance_rounded, color: const Color(0xFFF4D982), size: 16),
+                              const SizedBox(height: 3),
+                              Text(
+                                title,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Color(0xFFF4D982),
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.1,
+                                ),
+                              ),
+                              const SizedBox(height: 7),
+                              const _LibraryGoldDivider(width: 118),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 46),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final compact = constraints.maxWidth < 380;
+                        final width = constraints.maxWidth;
+                        final crossAxisCount = width >= 760 ? 3 : (width >= 520 ? 2 : (compact ? 2 : 2));
+
+                        return CustomScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          slivers: [
+                            SliverPadding(
+                              padding: EdgeInsets.fromLTRB(compact ? 12 : 18, 4, compact ? 12 : 18, 12),
+                              sliver: SliverToBoxAdapter(
+                                child: Container(
+                                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xB3241018),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(color: const Color(0x66D4AF37)),
+                                  ),
+                                  child: Row(
+                                    textDirection: TextDirection.rtl,
+                                    children: [
+                                      Container(
+                                        width: 44,
+                                        height: 44,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0x1AD4AF37),
+                                          borderRadius: BorderRadius.circular(14),
+                                          border: Border.all(color: const Color(0x88D4AF37)),
+                                        ),
+                                        child: Icon(sharia ? Icons.auto_stories_rounded : Icons.account_balance_rounded, color: const Color(0xFFF4D982)),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                          children: [
+                                            Text(
+                                              sharia ? 'فهرس المراجع الشرعية' : 'فهرس المراجع القانونية',
+                                              textAlign: TextAlign.right,
+                                              style: const TextStyle(color: Color(0xFFFFE8B2), fontSize: 16, fontWeight: FontWeight.w900),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              '$total مرجع موزع على ${populated.length} تصنيفًا',
+                                              textAlign: TextAlign.right,
+                                              style: const TextStyle(color: Color(0xFFD5C9C9), fontSize: 12),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (populated.isEmpty)
+                              const SliverFillRemaining(
+                                hasScrollBody: false,
+                                child: Center(child: Text('لا توجد تصنيفات متاحة حاليًا', style: TextStyle(color: Colors.white60))),
+                              )
+                            else
+                              SliverPadding(
+                                padding: EdgeInsets.fromLTRB(compact ? 12 : 18, 6, compact ? 12 : 18, 28),
+                                sliver: SliverGrid(
+                                  delegate: SliverChildBuilderDelegate(
+                                    (context, i) {
+                                      final c = populated[i];
+                                      final count = _itemsFor(c.title).length;
+                                      return _CategoryCard(
+                                        category: c,
+                                        count: count,
+                                        sharia: sharia,
+                                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _BookListScreen(
+                                          title: c.title,
+                                          items: _itemsFor(c.title),
+                                          onDownload: onDownload,
+                                          onPause: onPause,
+                                          downloaded: downloaded,
+                                          progress: progress,
+                                          onInfo: onInfo,
+                                          isSanhouriHub: c.title == 'الشروح والموسوعات' && !sharia,
+                                        ))),
+                                      );
+                                    },
+                                    childCount: populated.length,
+                                  ),
+                                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: crossAxisCount,
+                                    crossAxisSpacing: compact ? 9 : 13,
+                                    mainAxisSpacing: compact ? 9 : 13,
+                                    childAspectRatio: compact ? .92 : 1.05,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _BookListScreen extends StatefulWidget {
@@ -796,7 +941,7 @@ class _BookListScreen extends StatefulWidget {
 class _BookListScreenState extends State<_BookListScreen> {
   String _query = '';
   String _filter = 'الكل';
-  bool _grid = false;
+  bool _grid = true;
   Set<String> _favorites = {};
 
   @override
@@ -1664,21 +1809,123 @@ class _TopCard extends StatelessWidget {
 }
 
 class _CategoryCard extends StatelessWidget {
-  final _LibraryCategory category; final int count; final VoidCallback onTap;
-  const _CategoryCard({required this.category, required this.count, required this.onTap});
+  final _LibraryCategory category;
+  final int count;
+  final bool sharia;
+  final VoidCallback onTap;
+  const _CategoryCard({
+    required this.category,
+    required this.count,
+    required this.sharia,
+    required this.onTap,
+  });
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap, borderRadius: BorderRadius.circular(22),
-    child: Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: const Color(0xA91F140D), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0x66D4AF37))),
-      child: Row(textDirection: TextDirection.rtl, children: [
-        Icon(category.icon, color: const Color(0xFFD4AF37), size: 38), const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(category.title, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, height: 1.35)),
-          const SizedBox(height: 5), Text(count.toString() + ' كتاب', style: const TextStyle(color: Color(0xFFE5BE72), fontSize: 12)),
-        ])),
-      ]),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final accent = sharia ? const Color(0xFFDCB967) : const Color(0xFFC9A96E);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: const LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [Color(0xF02A171E), Color(0xF0191210)],
+            ),
+            border: Border.all(color: const Color(0x78D4AF37)),
+            boxShadow: const [
+              BoxShadow(color: Color(0x22000000), blurRadius: 12, offset: Offset(0, 5)),
+            ],
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                left: -30,
+                top: -32,
+                child: Container(
+                  width: 82,
+                  height: 82,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: accent.withOpacity(.07),
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 12,
+                top: 11,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0x22D4AF37),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0x55D4AF37)),
+                  ),
+                  child: Text(
+                    '$count',
+                    style: TextStyle(color: accent, fontSize: 11, fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Center(
+                        child: Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            gradient: LinearGradient(
+                              begin: Alignment.topRight,
+                              end: Alignment.bottomLeft,
+                              colors: [accent.withOpacity(.19), const Color(0x12000000)],
+                            ),
+                            border: Border.all(color: accent.withOpacity(.48)),
+                          ),
+                          child: Icon(category.icon, color: accent, size: 34),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      category.title,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFFFFF8EA),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900,
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '$count ${count == 1 ? 'مرجع' : 'مرجع'}',
+                          style: TextStyle(color: accent.withOpacity(.92), fontSize: 11.5, fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(width: 5),
+                        Icon(Icons.arrow_back_rounded, color: accent, size: 16),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _CollectionCard extends StatelessWidget {
