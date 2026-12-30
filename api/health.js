@@ -7,6 +7,7 @@ export default function handler(req, res) {
   return res.status(200).json({
     ok: true,
     service: "yemen-law-ai",
+    api_version: "1",
     gemini_configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
     gateway_configured: Boolean(process.env.AI_GATEWAY_API_KEY?.trim()),
     free_fallback_models: [
