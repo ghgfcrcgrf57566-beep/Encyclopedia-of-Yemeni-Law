@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'legal_sources_screen.dart';
 import 'court_fees_screen.dart';
 import 'court_regions_directory.dart';
 import 'government_contacts_screen.dart';
@@ -21,7 +20,6 @@ class LegalToolsScreen extends StatelessWidget {
       _Tool(Icons.location_searching_rounded, 'دليل الاختصاص المكاني للمحاكم', 'ابحث باسم المنطقة أو الحي لمعرفة المحكمة المختصة، أو باسم المحكمة لمعرفة المناطق التابعة لها.', const AmanatCourtsDirectoryScreen(), 'دليل قانوني'),
       _Tool(Icons.account_balance_rounded, 'دليل الإجراءات القضائية', 'قوائم تحقق لتنظيم خطوات العمل في ملف الدعوى.', const JudicialProceduresScreen(), 'دليل عملي'),
       _Tool(Icons.folder_special_rounded, 'إدارة القضايا', 'سجل محلي للقضايا والجلسات والملاحظات الخاصة.', const LegalCaseManagerScreen(), 'مساحة شخصية'),
-      _Tool(Icons.fact_check_rounded, 'مصادر القواعد القانونية', 'توثيق مصادر القوانين ومراجعة النص المحلي والتعديلات.', const LegalSourcesScreen(), 'مراجعة وتوثيق'),
       _Tool(Icons.contact_phone_rounded, 'دليل أرقام الجهات الحكومية', 'أرقام الشكاوى والخدمات القضائية والجهات الحكومية والطوارئ، مع البحث والاتصال المباشر وبيان مصدر كل رقم.', const GovernmentContactsScreen(), 'دليل اتصالات'),
     ];
     return Scaffold(
