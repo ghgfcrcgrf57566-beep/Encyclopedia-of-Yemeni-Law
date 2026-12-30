@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'legal_sources_screen.dart';
 import 'court_fees_screen.dart';
+import 'government_contacts_screen.dart';
+
 
 const gold = Color(0xFFD4AF6A);
 const goldLight = Color(0xFFF1D9A0);
@@ -19,6 +21,7 @@ class LegalToolsScreen extends StatelessWidget {
       _Tool(Icons.account_balance_rounded, 'دليل الإجراءات القضائية', 'قوائم تحقق لتنظيم خطوات العمل في ملف الدعوى.', const JudicialProceduresScreen(), 'دليل عملي'),
       _Tool(Icons.folder_special_rounded, 'إدارة القضايا', 'سجل محلي للقضايا والجلسات والملاحظات الخاصة.', const LegalCaseManagerScreen(), 'مساحة شخصية'),
       _Tool(Icons.fact_check_rounded, 'مصادر القواعد القانونية', 'توثيق مصادر القوانين ومراجعة النص المحلي والتعديلات.', const LegalSourcesScreen(), 'مراجعة وتوثيق'),
+      _Tool(Icons.contact_phone_rounded, 'دليل أرقام الجهات الحكومية', 'أرقام الشكاوى والخدمات القضائية والجهات الحكومية والطوارئ، مع البحث والاتصال المباشر وبيان مصدر كل رقم.', const GovernmentContactsScreen(), 'دليل اتصالات'),
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('الأدوات القانونية')),
