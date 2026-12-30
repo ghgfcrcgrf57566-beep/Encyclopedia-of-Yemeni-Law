@@ -60,6 +60,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   List<Map<String, dynamic>> _items = [];
   final Map<String, double> _progress = {};
   final Map<String, CancelToken> _tokens = {};
+  final ValueNotifier<int> _downloadUpdates = ValueNotifier(0);
   final Set<String> _favorites = {};
   final Set<String> _reading = {};
   Set<String> _downloaded = {};
@@ -73,6 +74,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void dispose() {
     for (final token in _tokens.values) token.cancel('library_disposed');
+    _downloadUpdates.dispose();
     _librarySearchController.dispose();
     _dio.close(force: true);
     super.dispose();
@@ -301,6 +303,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       _downloaded.remove(_fileName(item));
       _progress.remove(id);
     });
+    _downloadUpdates.value++;
     _message('تم حذف النسخة المحلية فقط، وبقي الكتاب في الفهرس.');
   }
 
@@ -323,82 +326,115 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> _download(Map<String, dynamic> item) async {
-    final file = await _file(item);
-    if (await file.exists()) {
-      _openPdf(file.path, (item['title'] ?? 'الكتاب').toString());
-      return;
-    }
     final pdfUrl = _downloadUrl(item);
     if (pdfUrl.isEmpty) {
-      _message('النسخة الرقمية غير متوفرة حاليًا لهذا الكتاب. لم يتم فتح أي موقع خارجي.');
+      _message('النسخة الرقمية غير متوفرة حاليًا لهذا الكتاب.');
       return;
     }
     final id = (item['id'] ?? item['title'] ?? 'reference').toString();
-    final temp = File(file.path + '.part');
-    final existing = await temp.exists() ? await temp.length() : 0;
+    if (_tokens.containsKey(id)) return;
+
     final token = CancelToken();
     _tokens[id] = token;
     setState(() => _progress[id] = 0);
+    _downloadUpdates.value++;
+    RandomAccessFile? output;
     try {
-      final response = await _dio.get<List<int>>(
+      final file = await _file(item);
+      if (await file.exists()) {
+        _tokens.remove(id);
+        if (mounted) {
+          setState(() => _progress.remove(id));
+          _downloadUpdates.value++;
+          _openPdf(file.path, (item['title'] ?? 'الكتاب').toString());
+        }
+        return;
+      }
+      final temp = File(file.path + '.part');
+      final existing = await temp.exists() ? await temp.length() : 0;
+      final response = await _dio.get<ResponseBody>(
         pdfUrl,
         cancelToken: token,
         options: Options(
-          responseType: ResponseType.bytes,
+          responseType: ResponseType.stream,
           followRedirects: true,
           maxRedirects: 5,
           headers: existing > 0 ? {'Range': 'bytes=' + existing.toString() + '-'} : null,
         ),
-        onReceiveProgress: (received, total) {
-          final base = existing > 0 ? existing : 0;
-          final full = total > 0 ? base + total : 0;
-          if (mounted && full > 0) setState(() => _progress[id] = (base + received) / full);
-        },
       );
       final status = response.statusCode ?? 0;
-      final bytes = response.data ?? const <int>[];
-      if (existing > 0 && status == 206) {
-        await temp.writeAsBytes(bytes, mode: FileMode.append, flush: true);
-      } else {
-        await temp.writeAsBytes(bytes, flush: true);
-      }
       if (status != 200 && status != 206) throw const HttpException('download_status');
+
+      final append = existing > 0 && status == 206;
+      final base = append ? existing : 0;
       final range = response.headers.value('content-range') ?? '';
-      final totalText = range.contains('/') ? range.split('/').last : '';
-      final expected = int.tryParse(totalText) ?? 0;
+      final rangeTotal = range.contains('/') ? range.split('/').last : '';
+      final expected = int.tryParse(rangeTotal) ??
+          ((int.tryParse(response.headers.value('content-length') ?? '') ?? 0) + base);
+      final fileOutput = await temp.open(mode: append ? FileMode.append : FileMode.write);
+      output = fileOutput;
+      var received = 0;
+      await for (final chunk in response.data!.stream) {
+        if (token.isCancelled) {
+          throw DioException(
+            requestOptions: response.requestOptions,
+            type: DioExceptionType.cancel,
+            error: token.cancelError,
+          );
+        }
+        await fileOutput.writeFrom(chunk);
+        received += chunk.length;
+        if (mounted && expected > 0) {
+          setState(() => _progress[id] = ((base + received) / expected).clamp(0.0, 1.0).toDouble());
+          _downloadUpdates.value++;
+        }
+      }
+      await fileOutput.flush();
+      await fileOutput.close();
+      output = null;
+
       if (expected > 0 && await temp.length() < expected) {
         throw const HttpException('partial_download');
       }
       if (await file.exists()) await file.delete();
       await temp.rename(file.path);
       _tokens.remove(id);
-      setState(() {
-        _progress.remove(id);
-        _downloaded.add(_fileName(item));
-        _reading.add(id);
-      });
+      if (mounted) {
+        setState(() {
+          _progress.remove(id);
+          _downloaded.add(_fileName(item));
+          _reading.add(id);
+        });
+        _downloadUpdates.value++;
+      }
       await _saveFlags();
-      _openPdf(file.path, (item['title'] ?? 'الكتاب').toString());
+      if (mounted) _openPdf(file.path, (item['title'] ?? 'الكتاب').toString());
     } on DioException catch (e) {
-      _tokens.remove(id);
-      setState(() => _progress.remove(id));
-      if (CancelToken.isCancel(e)) {
-        _message('تم إيقاف التنزيل مؤقتًا. الملف الجزئي محفوظ ويمكن استئنافه.');
-      } else {
-        _message('توقف التنزيل بسبب الاتصال. الملف الجزئي محفوظ ويمكن استئنافه.');
+      await output?.close();
+      if (identical(_tokens[id], token)) _tokens.remove(id);
+      if (mounted) setState(() => _progress.remove(id));
+      if (mounted) {
+        _downloadUpdates.value++;
+        if (CancelToken.isCancel(e)) {
+          _message('تم إيقاف التنزيل مؤقتًا. الملف الجزئي محفوظ ويمكن استئنافه.');
+        } else {
+          _message('توقف التنزيل بسبب الاتصال. الملف الجزئي محفوظ ويمكن استئنافه.');
+        }
       }
     } catch (_) {
-      _tokens.remove(id);
-      setState(() => _progress.remove(id));
-      _message('تعذر إكمال التنزيل. الملف الجزئي محفوظ للاستئناف.');
+      await output?.close();
+      if (identical(_tokens[id], token)) _tokens.remove(id);
+      if (mounted) {
+        setState(() => _progress.remove(id));
+        _downloadUpdates.value++;
+        _message('تعذر إكمال التنزيل. الملف الجزئي محفوظ للاستئناف.');
+      }
     }
   }
 
   Future<void> _pause(Map<String, dynamic> item) async {
     final id = (item['id'] ?? item['title'] ?? 'reference').toString();
     _tokens[id]?.cancel('paused_by_user');
-    _tokens.remove(id);
-    if (mounted) setState(() => _progress.remove(id));
   }
 
   void _openPdf(String path, String title) {
@@ -422,6 +458,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       onPause: _pause,
       downloaded: _downloaded,
       progress: _progress,
+      downloadUpdates: _downloadUpdates,
       onInfo: _showInfo,
     )));
   }
@@ -520,6 +557,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 items: _libraryItems,
                                 downloaded: _downloaded,
                                 progress: _progress,
+                                downloadUpdates: _downloadUpdates,
                                 onDownload: _download,
                                 onPause: _pause,
                                 onDelete: _deleteLocal,
@@ -714,11 +752,12 @@ class _CategoryScreen extends StatelessWidget {
   final Future<void> Function(Map<String, dynamic>) onPause;
   final Set<String> downloaded;
   final Map<String, double> progress;
+  final ValueListenable<int> downloadUpdates;
   final void Function(Map<String, dynamic>) onInfo;
 
   const _CategoryScreen({
     required this.title, required this.categories, required this.items, required this.categoryOf,
-    required this.sharia, required this.onDownload, required this.onPause, required this.downloaded, required this.progress, required this.onInfo,
+    required this.sharia, required this.onDownload, required this.onPause, required this.downloaded, required this.progress, required this.downloadUpdates, required this.onInfo,
   });
 
   List<Map<String, dynamic>> _itemsFor(String category) => items.where((e) =>
@@ -896,6 +935,7 @@ class _CategoryScreen extends StatelessWidget {
                                           onPause: onPause,
                                           downloaded: downloaded,
                                           progress: progress,
+                                          downloadUpdates: downloadUpdates,
                                           onInfo: onInfo,
                                           isSanhouriHub: c.title == 'الشروح والموسوعات' && !sharia,
                                         ))),
@@ -933,6 +973,7 @@ class _BookListScreen extends StatefulWidget {
   final Future<void> Function(Map<String, dynamic>) onPause;
   final Set<String> downloaded;
   final Map<String, double> progress;
+  final ValueListenable<int> downloadUpdates;
   final void Function(Map<String, dynamic>) onInfo;
   final bool isSanhouriHub;
 
@@ -943,6 +984,7 @@ class _BookListScreen extends StatefulWidget {
     required this.onPause,
     required this.downloaded,
     required this.progress,
+    required this.downloadUpdates,
     required this.onInfo,
     required this.isSanhouriHub,
   });
@@ -1086,9 +1128,11 @@ class _BookListScreenState extends State<_BookListScreen> {
             ),
           ),
           Expanded(
-            child: all.isEmpty
-                ? const Center(child: Text('لا توجد كتب مطابقة حاليًا', style: TextStyle(color: Colors.white60)))
-                : ListView.separated(
+            child: ValueListenableBuilder<int>(
+              valueListenable: widget.downloadUpdates,
+              builder: (context, _, __) => all.isEmpty
+                  ? const Center(child: Text('لا توجد كتب مطابقة حاليًا', style: TextStyle(color: Colors.white60)))
+                  : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(10, 4, 10, 24),
                     itemCount: all.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
@@ -1101,6 +1145,7 @@ class _BookListScreenState extends State<_BookListScreen> {
                       onInfo: widget.onInfo,
                     ),
                   ),
+            ),
           ),
         ],
       ),
@@ -1116,6 +1161,7 @@ class _BookListScreenState extends State<_BookListScreen> {
         onPause: widget.onPause,
         downloaded: widget.downloaded,
         progress: widget.progress,
+        downloadUpdates: widget.downloadUpdates,
         onInfo: widget.onInfo,
         isSanhouriHub: false,
       ),
@@ -1127,6 +1173,7 @@ class _DownloadManagerScreen extends StatelessWidget {
   final List<Map<String, dynamic>> items;
   final Set<String> downloaded;
   final Map<String, double> progress;
+  final ValueListenable<int> downloadUpdates;
   final Future<void> Function(Map<String, dynamic>) onDownload;
   final Future<void> Function(Map<String, dynamic>) onPause;
   final Future<void> Function(Map<String, dynamic>) onDelete;
@@ -1136,6 +1183,7 @@ class _DownloadManagerScreen extends StatelessWidget {
     required this.items,
     required this.downloaded,
     required this.progress,
+    required this.downloadUpdates,
     required this.onDownload,
     required this.onPause,
     required this.onDelete,
@@ -1147,11 +1195,6 @@ class _DownloadManagerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final active = items.where((e) {
-      final id = (e['id'] ?? e['title'] ?? '').toString();
-      return downloaded.contains(_fileName(e)) || progress.containsKey(id);
-    }).toList();
-
     return Scaffold(
       backgroundColor: const Color(0xFF120D09),
       appBar: AppBar(
@@ -1159,58 +1202,67 @@ class _DownloadManagerScreen extends StatelessWidget {
         centerTitle: true,
         title: const Text('مدير التنزيلات'),
       ),
-      body: active.isEmpty
-          ? const Center(child: Text('لا توجد تنزيلات نشطة أو كتب محفوظة', style: TextStyle(color: Colors.white60)))
-          : ListView.separated(
-              padding: const EdgeInsets.all(12),
-              itemCount: active.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (_, i) {
-                final item = active[i];
-                final id = (item['id'] ?? item['title'] ?? '').toString();
-                final p = progress[id];
-                final done = downloaded.contains(_fileName(item));
-                return Container(
+      body: ValueListenableBuilder<int>(
+        valueListenable: downloadUpdates,
+        builder: (context, _, __) {
+          final active = items.where((e) {
+            final id = (e['id'] ?? e['title'] ?? '').toString();
+            return downloaded.contains(_fileName(e)) || progress.containsKey(id);
+          }).toList();
+          return active.isEmpty
+              ? const Center(child: Text('لا توجد تنزيلات نشطة أو كتب محفوظة', style: TextStyle(color: Colors.white60)))
+              : ListView.separated(
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xB31F140D),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0x66D4AF37)),
-                  ),
-                  child: Row(
-                    textDirection: TextDirection.rtl,
-                    children: [
-                      const Icon(Icons.picture_as_pdf_rounded, color: Color(0xFFD4AF37), size: 38),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          (item['title'] ?? 'كتاب').toString(),
-                          textAlign: TextAlign.right,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                        ),
+                  itemCount: active.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (_, i) {
+                    final item = active[i];
+                    final id = (item['id'] ?? item['title'] ?? '').toString();
+                    final p = progress[id];
+                    final done = downloaded.contains(_fileName(item));
+                    return Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xB31F140D),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0x66D4AF37)),
                       ),
-                      if (p != null)
-                        SizedBox(
-                          width: 38,
-                          height: 38,
-                          child: CircularProgressIndicator(value: p, color: const Color(0xFFD4AF37), strokeWidth: 3),
-                        ),
-                      IconButton(
-                        onPressed: p != null ? () => onPause(item) : done ? () => onOpen(item) : () => onDownload(item),
-                        icon: Icon(p != null ? Icons.pause_rounded : done ? Icons.menu_book_rounded : Icons.download_rounded, color: const Color(0xFFD4AF37)),
+                      child: Row(
+                        textDirection: TextDirection.rtl,
+                        children: [
+                          const Icon(Icons.picture_as_pdf_rounded, color: Color(0xFFD4AF37), size: 38),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              (item['title'] ?? 'كتاب').toString(),
+                              textAlign: TextAlign.right,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          if (p != null)
+                            SizedBox(
+                              width: 38,
+                              height: 38,
+                              child: CircularProgressIndicator(value: p > 0 ? p : null, color: const Color(0xFFD4AF37), strokeWidth: 3),
+                            ),
+                          IconButton(
+                            onPressed: p != null ? () => onPause(item) : done ? () => onOpen(item) : () => onDownload(item),
+                            icon: Icon(p != null ? Icons.pause_rounded : done ? Icons.menu_book_rounded : Icons.download_rounded, color: const Color(0xFFD4AF37)),
+                          ),
+                          if (done)
+                            IconButton(
+                              onPressed: () => onDelete(item),
+                              icon: const Icon(Icons.delete_outline_rounded, color: Colors.white54),
+                            ),
+                        ],
                       ),
-                      if (done)
-                        IconButton(
-                          onPressed: () => onDelete(item),
-                          icon: const Icon(Icons.delete_outline_rounded, color: Colors.white54),
-                        ),
-                    ],
-                  ),
+                    );
+                  },
                 );
-              },
-            ),
+        },
+      ),
     );
   }
 }
@@ -2019,7 +2071,7 @@ class _BookCard extends StatelessWidget {
                   if (p != null) ...[
                     const SizedBox(height: 8),
                     LinearProgressIndicator(
-                      value: p,
+                      value: p > 0 ? p : null,
                       minHeight: 3,
                       backgroundColor: Colors.white12,
                       color: const Color(0xFFD4AF37),
