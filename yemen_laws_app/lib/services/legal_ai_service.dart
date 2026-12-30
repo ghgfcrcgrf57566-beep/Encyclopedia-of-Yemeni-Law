@@ -54,7 +54,7 @@ class LegalAiService {
     // نفصل السؤال الحقيقي والنطاق هنا حتى لا تدخل تعليمات الواجهة في بحث SQLite.
     final q = _extractUserQuestion(raw);
 
-    // نستخدم Gemini API مباشرة من التطبيق كما في المسار السابق، بعد فصل
+    // نستخدم نموذج الذكاء الاصطناعي API مباشرة من التطبيق كما في المسار السابق، بعد فصل
     // السؤال ونطاق القانون. لا نعتمد على عنوان Worker/Cloudflare قديم أو معطل.
     // تبقى قاعدة SQLite هي المصدر الأول، ويُستخدم Gemini لتخطيط البحث والشرح
     // وترتيب المواد المحلية، ولا تُرسل مواد قانونية من قانون آخر عند تحديد النطاق.
@@ -128,7 +128,7 @@ class LegalAiService {
       if (seen.add(row.id)) candidates.add(row);
     }
 
-    String? geminiFailure;
+    String? proxyFailure;
     try {
       // لا نطلب من Gemini توسيع البحث إلا عندما لا تكفي نتائج البحث المحلي المباشر.
       if (candidates.length < 8) {
@@ -162,12 +162,12 @@ class LegalAiService {
       }
     } catch (error) {
       // احتفظ بسبب فشل الاتصال لعرض تشخيص مفيد بدلاً من إخفائه برسالة عامة.
-      geminiFailure = _diagnosticForGeminiFailure(error);
+      proxyFailure = _diagnosticForProxyFailure(error);
     }
 
     if (candidates.isNotEmpty) {
       final local = candidates.take(5).toList();
-      final diagnostic = geminiFailure == null ? '' : '\n\nتفاصيل تعذر الاتصال: $geminiFailure';
+      final diagnostic = proxyFailure == null ? '' : '\n\nتفاصيل تعذر الاتصال: $proxyFailure';
       final answer = 'تعذر إكمال التحليل الذكي حالياً. عثرت الموسوعة على النصوص المحلية التالية؛ راجعها لتحديد مدى انطباقها على سؤالك:' + diagnostic + '\n\n' +
           local.map((m) => '${m.lawName ?? 'القوانين اليمنية'}، المادة ${m.number}:\n${m.body.trim()}').join('\n\n---\n\n');
       await _saveHistory(q, answer, 'local_search_fallback');
@@ -314,7 +314,7 @@ class LegalAiService {
 {"queries":["عبارة بحث دقيقة 1","عبارة بحث دقيقة 2","عبارة بحث دقيقة 3"]}
 
 اجعل العبارات قصيرة ومباشرة، واستخدم المصطلحات القانونية العربية لا الكلمات العامة.''';
-    final raw = await _callGemini(prompt, history: history, temperature: 0.0);
+    final raw = await _callAiProxy(prompt, history: history, temperature: 0.0);
     return _parseSearchPlan(raw);
   }
 
@@ -333,7 +333,7 @@ $sourceText
 أعد JSON فقط بالشكل:
 {"ids":[0,2,5]}
 ولا تختر مادة لمجرد وجود كلمة مشتركة.''';
-    final raw = await _callGemini(prompt, history: history, temperature: 0.0);
+    final raw = await _callAiProxy(prompt, history: history, temperature: 0.0);
     final ids = _parseIntList(raw, 'ids');
     return [for (final i in ids) if (i >= 0 && i < limited.length) limited[i]].take(8).toList();
   }
@@ -357,7 +357,7 @@ $sourceText
 7. إذا لم توجد مادة مناسبة في المصادر المحلية، قل بوضوح إن قاعدة البيانات لم تُرجع مادة محددة، ولا تخمن رقماً من الذاكرة.
 
 اشرح بالعربية الواضحة. ميّز بين النص القانوني وأي شرح. لا تستخدم Markdown مثل ### أو **. لا تذكر أنك نموذج ذكاء اصطناعي.''';
-    return _stripMarkdown(await _callGemini(prompt, history: history, temperature: 0.0));
+    return _stripMarkdown(await _callAiProxy(prompt, history: history, temperature: 0.0));
   }
 
   Future<String> _answerFromGeminiKnowledge(String question, String scope, List<Map<String, String>> history) async {
@@ -367,7 +367,7 @@ $sourceText
 
 إذا كان النطاق قانوناً محدداً، التزم به. إذا لم تكن متأكداً من نص أو رقم مادة فلا تخترعه، واذكر بوضوح أن المعلومة تحتاج إلى التحقق من النص الأصلي.
 اكتب بالعربية الواضحة وبدون Markdown مثل ### أو **.''';
-    return _stripMarkdown(await _callGemini(prompt, history: history, temperature: 0.0));
+    return _stripMarkdown(await _callAiProxy(prompt, history: history, temperature: 0.0));
   }
 
   Future<_GeminiReview> _reviewFinalAnswerWithGemini(String question, String scope, String answer, List<Madda> sources, List<Map<String, String>> history) async {
@@ -391,37 +391,67 @@ match=true فقط إذا كانت الإجابة مرتبطة مباشرة با�
 
 أعد JSON فقط:
 {"match":true,"reason":"..."}''';
-    return _parseReview(await _callGemini(prompt, history: history, temperature: 0.0));
+    return _parseReview(await _callAiProxy(prompt, history: history, temperature: 0.0));
   }
 
-  Future<String> _callGemini(String prompt, {List<Map<String, String>> history = const [], double temperature = 0.0}) async {
-    final model = AppConfig.geminiModel.trim().isEmpty ? 'gemini-3.5-flash-lite' : AppConfig.geminiModel.trim();
-    final uri = Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent');
-    final contents = <Map<String, dynamic>>[];
-    for (final item in history.take(8)) {
-      final role = item['role'] == 'assistant' ? 'model' : 'user';
-      final text = item['content']?.trim() ?? '';
-      if (text.isNotEmpty) contents.add({'role': role, 'parts': [{'text': text}]});
+  Future<String> _callAiProxy(String prompt, {List<Map<String, String>> history = const [], double temperature = 0.0}) async {
+    final baseUrl = AppConfig.netlifyAiBaseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
+    if (baseUrl.isEmpty) {
+      throw const LegalAiException('عنوان خادم المساعد غير مضبوط.');
     }
-    contents.add({'role': 'user', 'parts': [{'text': prompt}]});
 
-    final response = await http.post(uri, headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': AppConfig.geminiApiKey.trim(),
-    }, body: jsonEncode({
-      'contents': contents,
-      'generationConfig': {'temperature': temperature, 'responseMimeType': 'text/plain'},
-    })).timeout(const Duration(seconds: 45));
+    final historyText = history.take(8).map((item) {
+      final role = item['role'] == 'assistant' ? 'المساعد' : 'المستخدم';
+      final content = item['content']?.trim() ?? '';
+      return content.isEmpty ? '' : '$role: $content';
+    }).where((value) => value.isNotEmpty).join('\\n\\n');
 
-    if (response.statusCode < 200 || response.statusCode >= 300) throw LegalAiException(_apiError(response.statusCode, response.body));
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final candidates = data['candidates'] as List<dynamic>? ?? const [];
-    if (candidates.isEmpty) throw const LegalAiException('لم يُرجع Gemini إجابة.');
-    final content = candidates.first['content'] as Map<String, dynamic>?;
-    final parts = content?['parts'] as List<dynamic>? ?? const [];
-    final text = parts.map((p) => (p as Map<String, dynamic>)['text']?.toString() ?? '').join().trim();
-    if (text.isEmpty) throw const LegalAiException('أعاد Gemini استجابة فارغة.');
-    return text;
+    // Netlify accepts up to 12,000 chars in message and 24,000 in context.
+    // Keep the prompt intact by placing any overflow in context.
+    final message = prompt.length <= 12000 ? prompt : prompt.substring(0, 12000);
+    final overflow = prompt.length <= 12000 ? '' : prompt.substring(12000);
+    final contextParts = <String>[
+      if (overflow.isNotEmpty) overflow,
+      if (historyText.isNotEmpty) 'سياق المحادثة السابقة (للاستمرارية فقط):\\n$historyText',
+    ];
+    final context = contextParts.join('\\n\\n');
+    if (context.length > 24000) {
+      throw const LegalAiException('حجم سياق السؤال أكبر من الحد المسموح. اختصر السؤال أو أعد المحاولة.');
+    }
+
+    final uri = Uri.parse('$baseUrl/api/chat');
+    final response = await http.post(
+      uri,
+      headers: const {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'message': message,
+        if (context.isNotEmpty) 'context': context,
+      }),
+    ).timeout(const Duration(seconds: 55));
+
+    Map<String, dynamic> data = {};
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) data = decoded;
+    } catch (_) {
+      throw const LegalAiException('أعاد خادم المساعد استجابة غير مفهومة.');
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300 || data['ok'] != true) {
+      final error = data['error']?.toString() ?? data['message']?.toString();
+      if (response.statusCode == 503) {
+        throw LegalAiException(error?.isNotEmpty == true ? error! : 'خدمة الذكاء الاصطناعي غير مهيأة حالياً.');
+      }
+      throw LegalAiException(error?.isNotEmpty == true
+          ? 'تعذر إكمال التحليل الذكي: $error'
+          : 'تعذر إكمال التحليل الذكي (رمز الخطأ ${response.statusCode}).');
+    }
+
+    final answer = data['answer']?.toString().trim() ?? '';
+    if (answer.isEmpty) {
+      throw const LegalAiException('لم يُرجع نموذج الذكاء الاصطناعي إجابة.');
+    }
+    return answer;
   }
 
   _SearchPlan _parseSearchPlan(String raw) {
@@ -463,14 +493,14 @@ match=true فقط إذا كانت الإجابة مرتبطة مباشرة با�
   String _normalize(String s) => s.toLowerCase().replaceAll(RegExp(r'[ً-ٟ]'), '').replaceAll(RegExp(r'[إأآٱ]'), 'ا').replaceAll('ى', 'ي').replaceAll('ة', 'ه').replaceAll('ـ', '').trim();
   String _stripMarkdown(String value) => value.replaceAll(RegExp(r'#{1,6}\s*'), '').replaceAll('**', '').replaceAll('__', '').replaceAll('`', '').trim();
 
-  String _diagnosticForGeminiFailure(Object error) {
+  String _diagnosticForProxyFailure(Object error) {
     if (error is LegalAiException) return error.message;
     final value = error.toString();
     if (value.contains('TimeoutException')) {
-      return 'انتهت مهلة الاتصال بخدمة Gemini. تحقق من الإنترنت أو جرّب لاحقاً.';
+      return 'انتهت مهلة الاتصال بخادم المساعد الذكي. تحقق من الإنترنت أو جرّب لاحقاً.';
     }
     if (value.contains('SocketException') || value.contains('Failed host lookup')) {
-      return 'تعذر الوصول إلى خادم Google. تحقق من اتصال الإنترنت أو إعدادات الشبكة.';
+      return 'تعذر الوصول إلى خادم المساعد الذكي. تحقق من اتصال الإنترنت أو إعدادات الشبكة.';
     }
     return value.replaceFirst('Exception: ', '').replaceFirst('Bad state: ', '');
   }
