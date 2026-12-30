@@ -58,7 +58,7 @@ class LegalAiService {
         : (inferredScope != 'الكل' ? inferredScope : (explicitScope ?? 'الكل'));
 
     // AI-first mode: do not search or retrieve local SQLite law articles.
-    // Send the user's question directly to the Netlify AI proxy.
+    // Send the user's question directly to the Vercel AI proxy.
     try {
       final answer = await _answerFromAiProxyKnowledge(q, requestedScope, history);
       final review = await _reviewFinalAnswerWithAiProxy(
@@ -295,7 +295,7 @@ match=true فقط إذا كانت الإجابة مرتبطة مباشرة با�
   }
 
   Future<String> _callAiProxy(String prompt, {List<Map<String, String>> history = const []}) async {
-    final baseUrl = AppConfig.netlifyAiBaseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
+    final baseUrl = AppConfig.vercelAiBaseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
     if (baseUrl.isEmpty) {
       throw const LegalAiException('عنوان خادم المساعد غير مضبوط.');
     }
@@ -306,7 +306,7 @@ match=true فقط إذا كانت الإجابة مرتبطة مباشرة با�
       return content.isEmpty ? '' : '$role: $content';
     }).where((value) => value.isNotEmpty).join('\n\n');
 
-    // Netlify accepts up to 12,000 chars in message and 24,000 in context.
+    // Vercel accepts up to 12,000 chars in message and 24,000 in context.
     // Keep the prompt intact by placing any overflow in context.
     final message = prompt.length <= 12000 ? prompt : prompt.substring(0, 12000);
     final overflow = prompt.length <= 12000 ? '' : prompt.substring(12000);
