@@ -361,7 +361,7 @@ match=true فقط إذا كانت الإجابة مرتبطة مباشرة با�
     return _parseReview(await _callAiProxy(prompt, history: history));
   }
 
-  Future<String> _callAiProxy(String prompt, {List<Map<String, String>> history = const [], }) async {
+  Future<String> _callAiProxy(String prompt, {List<Map<String, String>> history = const []}) async {
     final baseUrl = AppConfig.netlifyAiBaseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
     if (baseUrl.isEmpty) {
       throw const LegalAiException('عنوان خادم المساعد غير مضبوط.');
@@ -371,7 +371,7 @@ match=true فقط إذا كانت الإجابة مرتبطة مباشرة با�
       final role = item['role'] == 'assistant' ? 'المساعد' : 'المستخدم';
       final content = item['content']?.trim() ?? '';
       return content.isEmpty ? '' : '$role: $content';
-    }).where((value) => value.isNotEmpty).join('\\n\\n');
+    }).where((value) => value.isNotEmpty).join('\n\n');
 
     // Netlify accepts up to 12,000 chars in message and 24,000 in context.
     // Keep the prompt intact by placing any overflow in context.
@@ -379,9 +379,9 @@ match=true فقط إذا كانت الإجابة مرتبطة مباشرة با�
     final overflow = prompt.length <= 12000 ? '' : prompt.substring(12000);
     final contextParts = <String>[
       if (overflow.isNotEmpty) overflow,
-      if (historyText.isNotEmpty) 'سياق المحادثة السابقة (للاستمرارية فقط):\\n$historyText',
+      if (historyText.isNotEmpty) 'سياق المحادثة السابقة (للاستمرارية فقط):\n$historyText',
     ];
-    final context = contextParts.join('\\n\\n');
+    final context = contextParts.join('\n\n');
     if (context.length > 24000) {
       throw const LegalAiException('حجم سياق السؤال أكبر من الحد المسموح. اختصر السؤال أو أعد المحاولة.');
     }
