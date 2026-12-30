@@ -16,6 +16,7 @@ import 'supreme_court_screen.dart';
 import 'library_screen.dart';
 import 'legal_ai/legal_ai_screen.dart';
 import 'legal_tools_screen.dart';
+import 'account_settings_screen.dart';
 
 class RootShell extends StatelessWidget {
   const RootShell({super.key});
@@ -132,6 +133,19 @@ class _HomeTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = context.isDark;
     return Row(textDirection: TextDirection.rtl, children: [
+      IconButton(
+        tooltip: 'الحساب والإعدادات',
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const AccountSettingsScreen()),
+        ),
+        icon: Icon(Icons.menu_rounded, size: 27, color: isDark ? AppColors.softGold : AppColors.bronzeOnLight),
+        style: IconButton.styleFrom(
+          backgroundColor: isDark ? const Color(0x441A100B) : const Color(0xCCFFFFFF),
+          side: BorderSide(color: isDark ? const Color(0x88E1C28C) : AppColors.lightDivider),
+          shape: const CircleBorder(),
+          padding: const EdgeInsets.all(10),
+        ),
+      ),
       IconButton(
         tooltip: 'اختيار الوضع: ليلي / نهاري',
         onPressed: () => _chooseTheme(context),
