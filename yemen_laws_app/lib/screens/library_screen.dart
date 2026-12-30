@@ -86,9 +86,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
     } catch (_) { return []; }
   }
 
+  String _downloadUrl(Map<String, dynamic> item) {
+    for (final value in [item['pdf_url'], item['download_url']]) {
+      final url = (value ?? '').toString().trim();
+      final uri = Uri.tryParse(url);
+      if (uri != null &&
+          (uri.scheme == 'http' || uri.scheme == 'https') &&
+          uri.host.isNotEmpty) {
+        return url;
+      }
+    }
+    return '';
+  }
+
   bool _valid(Map<String, dynamic> item) {
-    // احتفظ بكل عناصر الفهرس حتى إذا لم تتوفر نسخة PDF.
-    return (item['id'] ?? item['title'] ?? '').toString().trim().isNotEmpty;
+    return (item['id'] ?? item['title'] ?? '').toString().trim().isNotEmpty &&
+        _downloadUrl(item).isNotEmpty;
   }
 
   String _text(Map<String, dynamic> item) => [
@@ -315,7 +328,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       _openPdf(file.path, (item['title'] ?? 'الكتاب').toString());
       return;
     }
-    final pdfUrl = (item['pdf_url'] ?? item['download_url'] ?? '').toString().trim();
+    final pdfUrl = _downloadUrl(item);
     if (pdfUrl.isEmpty) {
       _message('النسخة الرقمية غير متوفرة حاليًا لهذا الكتاب. لم يتم فتح أي موقع خارجي.');
       return;
@@ -941,7 +954,6 @@ class _BookListScreen extends StatefulWidget {
 class _BookListScreenState extends State<_BookListScreen> {
   String _query = '';
   String _filter = 'الكل';
-  bool _grid = true;
   Set<String> _favorites = {};
 
   @override
@@ -1024,13 +1036,6 @@ class _BookListScreenState extends State<_BookListScreen> {
         backgroundColor: const Color(0xFF21150D),
         centerTitle: true,
         title: Text(widget.title, style: const TextStyle(color: Color(0xFFE5BE72), fontWeight: FontWeight.bold)),
-        actions: [
-          IconButton(
-            tooltip: _grid ? 'عرض قائمة' : 'عرض شبكة',
-            onPressed: () => setState(() => _grid = !_grid),
-            icon: Icon(_grid ? Icons.view_list_rounded : Icons.grid_view_rounded, color: const Color(0xFFD4AF37)),
-          ),
-        ],
       ),
       body: Column(
         children: [
@@ -1083,38 +1088,19 @@ class _BookListScreenState extends State<_BookListScreen> {
           Expanded(
             child: all.isEmpty
                 ? const Center(child: Text('لا توجد كتب مطابقة حاليًا', style: TextStyle(color: Colors.white60)))
-                : _grid
-                    ? GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(10, 4, 10, 24),
-                        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 320,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                          childAspectRatio: .68,
-                        ),
-                        itemCount: all.length,
-                        itemBuilder: (_, i) => _BookCard(
-                          item: all[i],
-                          downloaded: _downloaded(all[i]),
-                          progress: widget.progress,
-                          onDownload: widget.onDownload,
-                          onPause: widget.onPause,
-                          onInfo: widget.onInfo,
-                        ),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(10, 4, 10, 24),
-                        itemCount: all.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
-                        itemBuilder: (_, i) => _BookCard(
-                          item: all[i],
-                          downloaded: _downloaded(all[i]),
-                          progress: widget.progress,
-                          onDownload: widget.onDownload,
-                          onPause: widget.onPause,
-                          onInfo: widget.onInfo,
-                        ),
-                      ),
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(10, 4, 10, 24),
+                    itemCount: all.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (_, i) => _BookCard(
+                      item: all[i],
+                      downloaded: _downloaded(all[i]),
+                      progress: widget.progress,
+                      onDownload: widget.onDownload,
+                      onPause: widget.onPause,
+                      onInfo: widget.onInfo,
+                    ),
+                  ),
           ),
         ],
       ),
