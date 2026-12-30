@@ -340,6 +340,21 @@ void main() {
       expect(result.note, contains('لم يتم إدخال أي وارث'));
     });
 
+    test('two maternal siblings reduce the mothers share even when blocked by the father', () {
+      final result = InheritanceEngine.calculate(
+        input(father: true, mother: true, maternalSiblings: 2),
+      );
+
+      expect(amountFor(result, 'الأم'), closeTo(20, 0.001));
+      expect(amountFor(result, 'الأب'), closeTo(100, 0.001));
+      expect(
+        result.shares.any((share) =>
+            share.heir.startsWith('الإخوة والأخوات لأم') &&
+            share.amount == 0),
+        isTrue,
+      );
+    });
+
     test('paternal sister completes two thirds with one full sister', () {
       final result = InheritanceEngine.calculate(
         input(fullSisters: 1, paternalSisters: 1),
