@@ -4389,5 +4389,80 @@
     "full_summary": "أضيف إلى الفهرس الموضوعي للمكتبة مع تصنيفه بحسب مجاله العلمي. النسخة الرقمية تضاف عند توفر مصدر موثوق.",
     "access": "catalog_only",
     "search_url": "https://books.google.com/books?q=%D9%85%D8%B3%D9%86%D8%AF%20%D8%A3%D8%AD%D9%85%D8%AF%20%D8%A3%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D8%AD%D9%86%D8%A8%D9%84"
+  },
+  {
+    "id": "labor_individual_relations_yusuf_ilyas",
+    "title": "قانون العمل العراقي – الجزء الأول: علاقات العمل الفردية",
+    "author": "يوسف الياس",
+    "category": "قانون العمل",
+    "description": "مرجع في تنظيم علاقات العمل الفردية وأحكامها في القانون العراقي.",
+    "full_summary": "يتناول علاقات العمل الفردية في التشريع العراقي. أدرج برابط PDF منشور في مكتبة كلية القانون والعلوم السياسية بجامعة ديالى؛ الملف ممسوح ضوئياً.",
+    "source_url": "https://law.uodiyala.edu.iq/%D9%83%D8%AA%D8%A8-%D9%82%D8%A7%D9%86%D9%88%D9%86-%D8%A7%D9%84%D8%B9%D9%85%D9%84/",
+    "pdf_url": "https://law.uodiyala.edu.iq/uploads/pdf/library%20book/Labor%20law%20%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%B9%D9%85%D9%84/%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%A7%D9%84%D8%B9%D9%85%D9%84%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A7%D9%82%D9%8A%204.pdf",
+    "section": "legal"
+  },
+  {
+    "id": "labor_collective_relations_mustafa_abu_amr",
+    "title": "علاقات العمل الجماعية: المفاوضات الجماعية، النقابات العمالية، اتفاقية العمل الجماعية، منازعات العمل الجماعية",
+    "author": "مصطفى أحمد أبو عمرو",
+    "category": "قانون العمل",
+    "description": "دراسة متخصصة في علاقات العمل الجماعية والمفاوضة والنقابات ومنازعات العمل.",
+    "full_summary": "كتاب صادر عن دار الجامعة الجديدة للنشر، الطبعة الأولى 2005، في 410 صفحات. صفحة الكتاب تفيد بوجود نسخة PDF، لكن لم يتحقق رابط PDF مباشر مستقل؛ أضيف رابط صفحة الكتاب فقط.",
+    "source_url": "https://www.noor-book.com/كتاب-علاقات-العمل-الجماعيه-المفاوضات-الجماعيه-النقابات-العما...عمل-الجماعيه-منازعات-العمل-الجماعيه-مصطفي-احمد-ابو-عمرو-pdf",
+    "section": "legal"
+  },
+  {
+    "id": "labor_law_yemen_wajeez_shadhan",
+    "title": "الوجيز في شرح قانون العمل اليمني",
+    "author": "علي محسن شذان",
+    "category": "قانون العمل",
+    "description": "دراسة تحليلية لأحكام قانون العمل اليمني.",
+    "full_summary": "كتاب صادر عن الهيئة العامة للكتاب والنشر والتوزيع سنة 2020، في 490 صفحة. أضيف رابط فهرسة Google Books للتحقق من بيانات الكتاب؛ لم يتوفر رابط تنزيل مباشر موثوق.",
+    "source_url": "https://books.google.com/books/about/%D8%A7%D9%84%D9%88%D8%AC%D9%8A%D8%B2_%D9%81%D9%8A_%D8%B4%D8%B1%D8%AD_%D9%82%D8%A7%D9%86%D9%88%D9%86_%D8%A7%D9%84.html?id=nkOUzgEACAAJ&hl=en",
+    "section": "legal"
+  },
+  {
+    "id": "social_security_law_fouad_morsi",
+    "title": "قانون الضمان الاجتماعي",
+    "author": "فؤاد مرسي",
+    "category": "قانون العمل",
+    "description": "مرجع في قانون الضمان الاجتماعي، منشور سنة 1952 عن مطبعة جامعة فؤاد الأول.",
+    "full_summary": "نسخة رقمية كاملة منشورة ضمن مجموعة Arabic Collections Online التابعة للجامعة الأمريكية بالقاهرة، بصيغة PDF.",
+    "source_url": "https://sites.dlib.nyu.edu/viewer/books/auc_aco000817/display?lang=ar",
+    "pdf_url": "https://mc.dlib.nyu.edu/files/books/auc_aco000817/auc_aco000817_lo.pdf",
+    "access": "public_domain",
+    "section": "legal"
+  },
+  {
+    "id": "labor_disputes_cases_george_khudayj",
+    "title": "قضايا العمل: اجتهادات ونزاعات العمل الفردية والجماعية",
+    "author": "جورج خديج",
+    "category": "قانون العمل",
+    "description": "مرجع في قضايا العمل والاجتهادات والنزاعات الفردية والجماعية.",
+    "full_summary": "نسخة PDF ممسوحة ضوئياً منشورة في مكتبة كلية القانون والعلوم السياسية بجامعة ديالى؛ بيانات الفهرس تصفها بأنها تتضمن نزاعات العمل الفردية والجماعية.",
+    "source_url": "https://law.uodiyala.edu.iq/%D9%83%D8%AA%D8%A8-%D9%82%D8%A7%D9%86%D9%88%D9%86-%D8%A7%D9%84%D8%B9%D9%85%D9%84/",
+    "pdf_url": "https://law.uodiyala.edu.iq/uploads/pdf/library%20book/Labor%20law%20%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%B9%D9%85%D9%84/%D9%82%D8%B6%D8%A7%D9%8A%D8%A7%20%D8%A7%D9%84%D8%B9%D9%85%D9%84%20%D8%A7%D8%AC%D8%AA%D9%87%D8%A7%D8%AF%D8%A7%D8%AA%2063.pdf",
+    "section": "legal"
+  },
+  {
+    "id": "wage_legal_protection_sudan",
+    "title": "الحماية القانونية للأجر في الفقه والقانون السوداني",
+    "author": "علي حسين الجيلاني حسين",
+    "category": "قانون العمل",
+    "description": "بحث أكاديمي حول حماية أجر العامل في الفقه والقانون السوداني.",
+    "full_summary": "رسالة أكاديمية منشورة في مستودع جامعة النيلين سنة 2018، ويتاح سجلها الجامعي مع ملف PDF.",
+    "source_url": "https://repository.neelain.edu.sd/items/b0c2f935-d759-415c-b79e-070a3c5c4d8f",
+    "section": "legal"
+  },
+  {
+    "id": "occupational_safety_work_injuries_mustafa_sukhri",
+    "title": "أحكام حوادث العمل والأمراض المهنية في القطاعين العام والخاص",
+    "author": "مصطفى صخري",
+    "category": "قانون العمل",
+    "description": "مرجع متعلق بإصابات العمل والأمراض المهنية والسلامة والصحة المهنية.",
+    "full_summary": "كتاب مدرج في مكتبة كلية القانون والعلوم السياسية بجامعة ديالى، مع رابط PDF مباشر ممسوح ضوئياً.",
+    "source_url": "https://law.uodiyala.edu.iq/%D9%83%D8%AA%D8%A8-%D9%82%D8%A7%D9%86%D9%88%D9%86-%D8%A7%D9%84%D8%B9%D9%85%D9%84/",
+    "pdf_url": "https://law.uodiyala.edu.iq/uploads/pdf/library%20book/Labor%20law%20%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%B9%D9%85%D9%84/%D8%A1%D8%AD%D9%83%D8%A7%D9%85%20%D8%AD%D9%88%D8%A7%D8%AF%D8%AB%20%D8%A7%D9%84%D8%B9%D9%85%D9%84%20%D9%88%D8%A7%D9%84%D8%A7%D9%85%D8%B1%D8%A7%D8%B6%20%D8%A7%D9%84%D9%85%D9%87%D9%86%D9%8A%D8%A9%206.pdf",
+    "section": "legal"
   }
 ]
