@@ -56,7 +56,7 @@ class LegalAiService {
 
     // نستخدم نموذج الذكاء الاصطناعي API مباشرة من التطبيق كما في المسار السابق، بعد فصل
     // السؤال ونطاق القانون. لا نعتمد على عنوان Worker/Cloudflare قديم أو معطل.
-    // تبقى قاعدة SQLite هي المصدر الأول، ويُستخدم Gemini لتخطيط البحث والشرح
+    // تبقى قاعدة SQLite هي المصدر الأول، ويُستخدم نموذج الذكاء الاصطناعي لتخطيط البحث والشرح
     // وترتيب المواد المحلية، ولا تُرسل مواد قانونية من قانون آخر عند تحديد النطاق.
 
     final inferredScope = _extractLawScope(raw);
@@ -73,17 +73,15 @@ class LegalAiService {
         final source = [m];
         // نستخدم النص المحلي مصدراً ملزماً، ثم نطلب شرحاً مبسطاً ومراجعته،
         // مع منع أي مادة أو حكم غير موجود في النص المسترجع.
-        if (AppConfig.geminiApiKey.trim().isNotEmpty) {
-          try {
-            final explanation = await _answerFromLocalWithGemini(q, selectedLaw.name, source, history);
-            final review = await _reviewFinalAnswerWithGemini(q, selectedLaw.name, explanation, source, history);
-            if (review.isMatch) {
-              await _saveHistory(q, explanation, 'local_article_explained');
-              return LegalAiResult(answer: explanation, sources: const [], conversationId: conversationId, responseSource: 'local_article_explained');
-            }
-          } catch (_) {
-            // عند تعذر الشرح، لا نفقد النص القانوني الأصلي الموثق.
+        try {
+          final explanation = await _answerFromLocalWithنموذج الذكاء الاصطناعي(q, selectedLaw.name, source, history);
+          final review = await _reviewFinalAnswerWithنموذج الذكاء الاصطناعي(q, selectedLaw.name, explanation, source, history);
+          if (review.isMatch) {
+            await _saveHistory(q, explanation, 'local_article_explained');
+            return LegalAiResult(answer: explanation, sources: const [], conversationId: conversationId, responseSource: 'local_article_explained');
           }
+        } catch (_) {
+          // عند تعذر الخادم، لا نفقد النص القانوني الأصلي الموثق.
         }
         final answer = '${m.lawName ?? selectedLaw.name}، المادة ${m.number}:\n\n${m.body.trim()}';
         await _saveHistory(q, answer, 'local_exact_article');
@@ -91,36 +89,10 @@ class LegalAiService {
       }
     }
 
-    // لا تستدعِ Gemini مباشرة من APK إذا لم يُمرر مفتاح API؛ المفتاح السري
-    // يجب أن يبقى في الخادم. عند تعذر الوصول للخادم، نعرض نتائج SQLite المحلية
-    // بدل إرسال طلب غير موثق إلى Google وإظهار خطأ callers غير المسجلين.
-    if (AppConfig.geminiApiKey.trim().isEmpty) {
-      final localRows = await _searchLocal(q, lawId: selectedLaw?.id, limit: 8);
-      if (localRows.isEmpty) {
-        const answer = 'تعذر الوصول إلى خدمة المساعد، ولم أعثر في قاعدة القوانين المحلية على مواد مرتبطة بما يكفي للإجابة. تحقق من اتصال الإنترنت وحاول مرة أخرى.';
-        await _saveHistory(q, answer, 'local_no_match');
-        return LegalAiResult(answer: answer, sources: const [], conversationId: conversationId, responseSource: 'local_no_match');
-      }
-      final uniqueRows = <Madda>[];
-      final rowIds = <int>{};
-      for (final row in localRows) {
-        if (rowIds.add(row.id)) uniqueRows.add(row);
-      }
-      final answer = 'تعذر الوصول مؤقتًا إلى خدمة صياغة الإجابة. هذه نتائج البحث من قاعدة القوانين المحلية، وليست حكمًا بأن كل نتيجة تنطبق على سؤالك:\\n\\n' +
-          uniqueRows.take(5).map((m) =>
-            '${m.lawName ?? 'القوانين اليمنية'}، المادة ${m.number}:\\n${m.body.trim()}'
-          ).join('\\n\\n---\\n\\n');
-      await _saveHistory(q, answer, 'local_search_fallback');
-      return LegalAiResult(
-        answer: answer,
-        sources: uniqueRows.take(5).map(LegalAiSource.fromMadda).toList(),
-        conversationId: conversationId,
-        responseSource: 'local_search_fallback',
-      );
-    }
+    // تبقى SQLite المصدر الأول، وتُستخدم خدمة Netlify فقط للمهام الذكية.
 
     // ابدأ دائماً بقاعدة SQLite بالسؤال الأصلي قبل الاستعانة بالذكاء الاصطناعي.
-    // إذا تعطل Gemini أو تجاوز المهلة، لا نخسر النتائج القانونية المحلية.
+    // إذا تعطل نموذج الذكاء الاصطناعي أو تجاوز المهلة، لا نخسر النتائج القانونية المحلية.
     final candidates = <Madda>[];
     final seen = <int>{};
     final directRows = await _searchLocal(q, lawId: selectedLaw?.id, limit: 40);
@@ -130,9 +102,9 @@ class LegalAiService {
 
     String? proxyFailure;
     try {
-      // لا نطلب من Gemini توسيع البحث إلا عندما لا تكفي نتائج البحث المحلي المباشر.
+      // لا نطلب من نموذج الذكاء الاصطناعي توسيع البحث إلا عندما لا تكفي نتائج البحث المحلي المباشر.
       if (candidates.length < 8) {
-        final plan = await _planSearchWithGemini(q, requestedScope, history);
+        final plan = await _planSearchWithنموذج الذكاء الاصطناعي(q, requestedScope, history);
         final queries = <String>{
           ...plan.queries.where((v) => v.trim().isNotEmpty),
           q,
@@ -146,10 +118,10 @@ class LegalAiService {
         }
       }
 
-      final ranked = await _rankLocalCandidatesWithGemini(q, requestedScope, candidates, history);
+      final ranked = await _rankLocalCandidatesWithنموذج الذكاء الاصطناعي(q, requestedScope, candidates, history);
       if (ranked.isNotEmpty) {
-        final answer = await _answerFromLocalWithGemini(q, requestedScope, ranked, history);
-        final review = await _reviewFinalAnswerWithGemini(q, requestedScope, answer, ranked, history);
+        final answer = await _answerFromLocalWithنموذج الذكاء الاصطناعي(q, requestedScope, ranked, history);
+        final review = await _reviewFinalAnswerWithنموذج الذكاء الاصطناعي(q, requestedScope, answer, ranked, history);
         if (review.isMatch) {
           await _saveHistory(q, answer, 'local_sources_explained');
           return LegalAiResult(
@@ -179,23 +151,18 @@ class LegalAiService {
       );
     }
 
-    // إذا لم يجد Gemini نصاً مناسباً داخل قاعدة التطبيق، ينتقل إلى معرفته القانونية.
+    // إذا لم يجد نموذج الذكاء الاصطناعي نصاً مناسباً داخل قاعدة التطبيق، ينتقل إلى معرفته القانونية.
     // وتبقى المراجعة النهائية إلزامية قبل الإرسال.
-    if (AppConfig.geminiApiKey.trim().isEmpty) {
-      const answer = 'لم أعثر في قاعدة القوانين المحلية على نص مناسب بما يكفي للإجابة. جرّب تحديد اسم القانون أو صياغة السؤال بمصطلحات قانونية أدق.';
-      await _saveHistory(q, answer, 'local_no_match');
-      return LegalAiResult(answer: answer, sources: const [], conversationId: conversationId, responseSource: 'local_no_match');
-    }
-    final generated = await _answerFromGeminiKnowledge(q, requestedScope, history);
-    final generatedReview = await _reviewFinalAnswerWithGemini(q, requestedScope, generated, const [], history);
+    final generated = await _answerFromنموذج الذكاء الاصطناعيKnowledge(q, requestedScope, history);
+    final generatedReview = await _reviewFinalAnswerWithنموذج الذكاء الاصطناعي(q, requestedScope, generated, const [], history);
     if (!generatedReview.isMatch) {
       const answer = 'حاول مرة أخرى.';
       await _saveHistory(q, answer, 'answer_review_failed');
       return LegalAiResult(answer: answer, sources: const [], conversationId: conversationId, responseSource: 'answer_review_failed');
     }
 
-    await _saveHistory(q, generated, 'gemini_search_knowledge');
-    return LegalAiResult(answer: generated, sources: const [], conversationId: conversationId, responseSource: 'gemini_search_knowledge');
+    await _saveHistory(q, generated, 'ai_proxy_knowledge');
+    return LegalAiResult(answer: generated, sources: const [], conversationId: conversationId, responseSource: 'ai_proxy_knowledge');
   }
 
   String _extractUserQuestion(String raw) {
@@ -301,7 +268,7 @@ class LegalAiService {
     }
   }
 
-  Future<_SearchPlan> _planSearchWithGemini(String question, String scope, List<Map<String, String>> history) async {
+  Future<_SearchPlan> _planSearchWithنموذج الذكاء الاصطناعي(String question, String scope, List<Map<String, String>> history) async {
     final prompt = '''أنت محرك البحث القانوني لموسوعة القوانين اليمنية.
 السؤال: $question
 نطاق البحث المختار: $scope
@@ -318,7 +285,7 @@ class LegalAiService {
     return _parseSearchPlan(raw);
   }
 
-  Future<List<Madda>> _rankLocalCandidatesWithGemini(String question, String scope, List<Madda> candidates, List<Map<String, String>> history) async {
+  Future<List<Madda>> _rankLocalCandidatesWithنموذج الذكاء الاصطناعي(String question, String scope, List<Madda> candidates, List<Map<String, String>> history) async {
     if (candidates.isEmpty) return [];
     final limited = candidates.take(30).toList();
     final sourceText = limited.asMap().entries.map((e) => '[${e.key}] القانون: ${e.value.lawName ?? 'القوانين اليمنية'} | المادة: ${e.value.number}\n${e.value.body}').join('\n\n');
@@ -338,7 +305,7 @@ $sourceText
     return [for (final i in ids) if (i >= 0 && i < limited.length) limited[i]].take(8).toList();
   }
 
-  Future<String> _answerFromLocalWithGemini(String question, String scope, List<Madda> sources, List<Map<String, String>> history) async {
+  Future<String> _answerFromLocalWithنموذج الذكاء الاصطناعي(String question, String scope, List<Madda> sources, List<Map<String, String>> history) async {
     final sourceText = sources.map((m) => 'القانون: ${m.lawName ?? 'القوانين اليمنية'}\nالمادة: ${m.number}\nالنص: ${m.body}').join('\n\n');
     final prompt = '''أجب عن السؤال القانوني باستخدام المصادر المحلية التالية فقط إذا كانت ذات صلة.
 السؤال: $question
@@ -360,7 +327,7 @@ $sourceText
     return _stripMarkdown(await _callAiProxy(prompt, history: history, temperature: 0.0));
   }
 
-  Future<String> _answerFromGeminiKnowledge(String question, String scope, List<Map<String, String>> history) async {
+  Future<String> _answerFromنموذج الذكاء الاصطناعيKnowledge(String question, String scope, List<Map<String, String>> history) async {
     final prompt = '''أجب عن السؤال القانوني التالي اعتماداً على معرفتك القانونية، مع مراعاة أن المطلوب هو القانون اليمني ما لم يحدد المستخدم غير ذلك.
 السؤال: $question
 نطاق البحث: $scope
@@ -370,7 +337,7 @@ $sourceText
     return _stripMarkdown(await _callAiProxy(prompt, history: history, temperature: 0.0));
   }
 
-  Future<_GeminiReview> _reviewFinalAnswerWithGemini(String question, String scope, String answer, List<Madda> sources, List<Map<String, String>> history) async {
+  Future<_نموذج الذكاء الاصطناعيReview> _reviewFinalAnswerWithنموذج الذكاء الاصطناعي(String question, String scope, String answer, List<Madda> sources, List<Map<String, String>> history) async {
     final sourceText = sources.isEmpty ? 'لا توجد مصادر محلية مرسلة.' : sources.map((m) => 'القانون: ${m.lawName ?? 'القوانين اليمنية'} | المادة: ${m.number}\n${m.body}').join('\n\n');
     final prompt = '''راجع الإجابة قبل إرسالها للمستخدم.
 السؤال: $question
@@ -387,7 +354,7 @@ match=true فقط إذا كانت الإجابة مرتبطة مباشرة با�
 - يجب رفض أي رقم مادة غير موجود في المصادر المحلية.
 - إذا كان السؤال يطلب أرقام المواد وكانت المصادر المحلية تتضمن مواداً مناسبة، فالإجابة التي تمتنع عن ذكر الأرقام رغم وجودها تُعد ناقصة.
 - لا تعتبر مجرد ذكر رقم المادة خطأً؛ الخطأ هو اختلاق رقم غير موجود في المصادر.
-إذا كانت الإجابة من معرفة Gemini بدون مصادر محلية، فتبقى الحماية من اختلاق الأرقام كما هي.
+إذا كانت الإجابة من معرفة نموذج الذكاء الاصطناعي بدون مصادر محلية، فتبقى الحماية من اختلاق الأرقام كما هي.
 
 أعد JSON فقط:
 {"match":true,"reason":"..."}''';
@@ -469,11 +436,11 @@ match=true فقط إذا كانت الإجابة مرتبطة مباشرة با�
     return const [];
   }
 
-  _GeminiReview _parseReview(String raw) {
+  _نموذج الذكاء الاصطناعيReview _parseReview(String raw) {
     final json = _extractJson(raw);
-    if (json is Map<String, dynamic>) return _GeminiReview(json['match'] == true, (json['reason'] ?? '').toString());
+    if (json is Map<String, dynamic>) return _نموذج الذكاء الاصطناعيReview(json['match'] == true, (json['reason'] ?? '').toString());
     final normalized = raw.toLowerCase();
-    return _GeminiReview(normalized.contains('"match":true') || normalized.contains('"match": true'), raw);
+    return _نموذج الذكاء الاصطناعيReview(normalized.contains('"match":true') || normalized.contains('"match": true'), raw);
   }
 
   dynamic _extractJson(String raw) {
@@ -524,8 +491,8 @@ class _SearchPlan {
   const _SearchPlan(this.queries);
 }
 
-class _GeminiReview {
+class _نموذج الذكاء الاصطناعيReview {
   final bool isMatch;
   final String reason;
-  const _GeminiReview(this.isMatch, this.reason);
+  const _نموذج الذكاء الاصطناعيReview(this.isMatch, this.reason);
 }
