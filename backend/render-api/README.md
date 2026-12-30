@@ -36,7 +36,7 @@ Set these environment variables in Render Dashboard:
 - `OPENROUTER_API_KEY`: secret key from OpenRouter (never commit it to Git).
 - `OPENROUTER_MODEL`: `openrouter/free` by default. The server rejects model IDs that are not the free router or end in `:free`.
 - `REQUESTS_PER_MINUTE`: optional per-IP request cap (default 15).
-- `MAX_QUESTION_CHARS`: optional question length cap (default 1200).
+- `MAX_QUESTION_CHARS`: optional request/prompt length cap (set to 45000 for the app).\n- `MAX_BODY_BYTES`: optional JSON request limit (set to 98304).
 - `ALLOWED_APP_VERSION`: optional exact app version check.
 
 ## Security notes
