@@ -54,7 +54,7 @@ class LegalAiService {
     // نفصل السؤال الحقيقي والنطاق هنا حتى لا تدخل تعليمات الواجهة في بحث SQLite.
     final q = _extractUserQuestion(raw);
 
-    // نستخدم نموذج الذكاء الاصطناعي API مباشرة من التطبيق كما في المسار السابق، بعد فصل
+    // نستخدم خادم Netlify الوسيط للاتصال بنموذج الذكاء الاصطناعي بعد فصل
     // السؤال ونطاق القانون. لا نعتمد على عنوان Worker/Cloudflare قديم أو معطل.
     // تبقى قاعدة SQLite هي المصدر الأول، ويُستخدم نموذج الذكاء الاصطناعي لتخطيط البحث والشرح
     // وترتيب المواد المحلية، ولا تُرسل مواد قانونية من قانون آخر عند تحديد النطاق.
@@ -74,8 +74,8 @@ class LegalAiService {
         // نستخدم النص المحلي مصدراً ملزماً، ثم نطلب شرحاً مبسطاً ومراجعته،
         // مع منع أي مادة أو حكم غير موجود في النص المسترجع.
         try {
-          final explanation = await _answerFromLocalWithنموذج الذكاء الاصطناعي(q, selectedLaw.name, source, history);
-          final review = await _reviewFinalAnswerWithنموذج الذكاء الاصطناعي(q, selectedLaw.name, explanation, source, history);
+          final explanation = await _answerFromLocalWithAiProxy(q, selectedLaw.name, source, history);
+          final review = await _reviewFinalAnswerWithAiProxy(q, selectedLaw.name, explanation, source, history);
           if (review.isMatch) {
             await _saveHistory(q, explanation, 'local_article_explained');
             return LegalAiResult(answer: explanation, sources: const [], conversationId: conversationId, responseSource: 'local_article_explained');
@@ -104,7 +104,7 @@ class LegalAiService {
     try {
       // لا نطلب من نموذج الذكاء الاصطناعي توسيع البحث إلا عندما لا تكفي نتائج البحث المحلي المباشر.
       if (candidates.length < 8) {
-        final plan = await _planSearchWithنموذج الذكاء الاصطناعي(q, requestedScope, history);
+        final plan = await _planSearchWithAiProxy(q, requestedScope, history);
         final queries = <String>{
           ...plan.queries.where((v) => v.trim().isNotEmpty),
           q,
@@ -118,10 +118,10 @@ class LegalAiService {
         }
       }
 
-      final ranked = await _rankLocalCandidatesWithنموذج الذكاء الاصطناعي(q, requestedScope, candidates, history);
+      final ranked = await _rankLocalCandidatesWithAiProxy(q, requestedScope, candidates, history);
       if (ranked.isNotEmpty) {
-        final answer = await _answerFromLocalWithنموذج الذكاء الاصطناعي(q, requestedScope, ranked, history);
-        final review = await _reviewFinalAnswerWithنموذج الذكاء الاصطناعي(q, requestedScope, answer, ranked, history);
+        final answer = await _answerFromLocalWithAiProxy(q, requestedScope, ranked, history);
+        final review = await _reviewFinalAnswerWithAiProxy(q, requestedScope, answer, ranked, history);
         if (review.isMatch) {
           await _saveHistory(q, answer, 'local_sources_explained');
           return LegalAiResult(
@@ -153,8 +153,8 @@ class LegalAiService {
 
     // إذا لم يجد نموذج الذكاء الاصطناعي نصاً مناسباً داخل قاعدة التطبيق، ينتقل إلى معرفته القانونية.
     // وتبقى المراجعة النهائية إلزامية قبل الإرسال.
-    final generated = await _answerFromنموذج الذكاء الاصطناعيKnowledge(q, requestedScope, history);
-    final generatedReview = await _reviewFinalAnswerWithنموذج الذكاء الاصطناعي(q, requestedScope, generated, const [], history);
+    final generated = await _answerFromAiProxyKnowledge(q, requestedScope, history);
+    final generatedReview = await _reviewFinalAnswerWithAiProxy(q, requestedScope, generated, const [], history);
     if (!generatedReview.isMatch) {
       const answer = 'حاول مرة أخرى.';
       await _saveHistory(q, answer, 'answer_review_failed');
@@ -268,7 +268,7 @@ class LegalAiService {
     }
   }
 
-  Future<_SearchPlan> _planSearchWithنموذج الذكاء الاصطناعي(String question, String scope, List<Map<String, String>> history) async {
+  Future<_SearchPlan> _planSearchWithAiProxy(String question, String scope, List<Map<String, String>> history) async {
     final prompt = '''أنت محرك البحث القانوني لموسوعة القوانين اليمنية.
 السؤال: $question
 نطاق البحث المختار: $scope
@@ -281,11 +281,11 @@ class LegalAiService {
 {"queries":["عبارة بحث دقيقة 1","عبارة بحث دقيقة 2","عبارة بحث دقيقة 3"]}
 
 اجعل العبارات قصيرة ومباشرة، واستخدم المصطلحات القانونية العربية لا الكلمات العامة.''';
-    final raw = await _callAiProxy(prompt, history: history, temperature: 0.0);
+    final raw = await _callAiProxy(prompt, history: history);
     return _parseSearchPlan(raw);
   }
 
-  Future<List<Madda>> _rankLocalCandidatesWithنموذج الذكاء الاصطناعي(String question, String scope, List<Madda> candidates, List<Map<String, String>> history) async {
+  Future<List<Madda>> _rankLocalCandidatesWithAiProxy(String question, String scope, List<Madda> candidates, List<Map<String, String>> history) async {
     if (candidates.isEmpty) return [];
     final limited = candidates.take(30).toList();
     final sourceText = limited.asMap().entries.map((e) => '[${e.key}] القانون: ${e.value.lawName ?? 'القوانين اليمنية'} | المادة: ${e.value.number}\n${e.value.body}').join('\n\n');
@@ -300,12 +300,12 @@ $sourceText
 أعد JSON فقط بالشكل:
 {"ids":[0,2,5]}
 ولا تختر مادة لمجرد وجود كلمة مشتركة.''';
-    final raw = await _callAiProxy(prompt, history: history, temperature: 0.0);
+    final raw = await _callAiProxy(prompt, history: history);
     final ids = _parseIntList(raw, 'ids');
     return [for (final i in ids) if (i >= 0 && i < limited.length) limited[i]].take(8).toList();
   }
 
-  Future<String> _answerFromLocalWithنموذج الذكاء الاصطناعي(String question, String scope, List<Madda> sources, List<Map<String, String>> history) async {
+  Future<String> _answerFromLocalWithAiProxy(String question, String scope, List<Madda> sources, List<Map<String, String>> history) async {
     final sourceText = sources.map((m) => 'القانون: ${m.lawName ?? 'القوانين اليمنية'}\nالمادة: ${m.number}\nالنص: ${m.body}').join('\n\n');
     final prompt = '''أجب عن السؤال القانوني باستخدام المصادر المحلية التالية فقط إذا كانت ذات صلة.
 السؤال: $question
@@ -324,20 +324,20 @@ $sourceText
 7. إذا لم توجد مادة مناسبة في المصادر المحلية، قل بوضوح إن قاعدة البيانات لم تُرجع مادة محددة، ولا تخمن رقماً من الذاكرة.
 
 اشرح بالعربية الواضحة. ميّز بين النص القانوني وأي شرح. لا تستخدم Markdown مثل ### أو **. لا تذكر أنك نموذج ذكاء اصطناعي.''';
-    return _stripMarkdown(await _callAiProxy(prompt, history: history, temperature: 0.0));
+    return _stripMarkdown(await _callAiProxy(prompt, history: history));
   }
 
-  Future<String> _answerFromنموذج الذكاء الاصطناعيKnowledge(String question, String scope, List<Map<String, String>> history) async {
+  Future<String> _answerFromAiProxyKnowledge(String question, String scope, List<Map<String, String>> history) async {
     final prompt = '''أجب عن السؤال القانوني التالي اعتماداً على معرفتك القانونية، مع مراعاة أن المطلوب هو القانون اليمني ما لم يحدد المستخدم غير ذلك.
 السؤال: $question
 نطاق البحث: $scope
 
 إذا كان النطاق قانوناً محدداً، التزم به. إذا لم تكن متأكداً من نص أو رقم مادة فلا تخترعه، واذكر بوضوح أن المعلومة تحتاج إلى التحقق من النص الأصلي.
 اكتب بالعربية الواضحة وبدون Markdown مثل ### أو **.''';
-    return _stripMarkdown(await _callAiProxy(prompt, history: history, temperature: 0.0));
+    return _stripMarkdown(await _callAiProxy(prompt, history: history));
   }
 
-  Future<_نموذج الذكاء الاصطناعيReview> _reviewFinalAnswerWithنموذج الذكاء الاصطناعي(String question, String scope, String answer, List<Madda> sources, List<Map<String, String>> history) async {
+  Future<_AiProxyReview> _reviewFinalAnswerWithAiProxy(String question, String scope, String answer, List<Madda> sources, List<Map<String, String>> history) async {
     final sourceText = sources.isEmpty ? 'لا توجد مصادر محلية مرسلة.' : sources.map((m) => 'القانون: ${m.lawName ?? 'القوانين اليمنية'} | المادة: ${m.number}\n${m.body}').join('\n\n');
     final prompt = '''راجع الإجابة قبل إرسالها للمستخدم.
 السؤال: $question
@@ -358,10 +358,10 @@ match=true فقط إذا كانت الإجابة مرتبطة مباشرة با�
 
 أعد JSON فقط:
 {"match":true,"reason":"..."}''';
-    return _parseReview(await _callAiProxy(prompt, history: history, temperature: 0.0));
+    return _parseReview(await _callAiProxy(prompt, history: history));
   }
 
-  Future<String> _callAiProxy(String prompt, {List<Map<String, String>> history = const [], double temperature = 0.0}) async {
+  Future<String> _callAiProxy(String prompt, {List<Map<String, String>> history = const [], }) async {
     final baseUrl = AppConfig.netlifyAiBaseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
     if (baseUrl.isEmpty) {
       throw const LegalAiException('عنوان خادم المساعد غير مضبوط.');
@@ -436,11 +436,11 @@ match=true فقط إذا كانت الإجابة مرتبطة مباشرة با�
     return const [];
   }
 
-  _نموذج الذكاء الاصطناعيReview _parseReview(String raw) {
+  _AiProxyReview _parseReview(String raw) {
     final json = _extractJson(raw);
-    if (json is Map<String, dynamic>) return _نموذج الذكاء الاصطناعيReview(json['match'] == true, (json['reason'] ?? '').toString());
+    if (json is Map<String, dynamic>) return _AiProxyReview(json['match'] == true, (json['reason'] ?? '').toString());
     final normalized = raw.toLowerCase();
-    return _نموذج الذكاء الاصطناعيReview(normalized.contains('"match":true') || normalized.contains('"match": true'), raw);
+    return _AiProxyReview(normalized.contains('"match":true') || normalized.contains('"match": true'), raw);
   }
 
   dynamic _extractJson(String raw) {
@@ -472,15 +472,6 @@ match=true فقط إذا كانت الإجابة مرتبطة مباشرة با�
     return value.replaceFirst('Exception: ', '').replaceFirst('Bad state: ', '');
   }
 
-  String _apiError(int status, String body) {
-    try {
-      final data = jsonDecode(body) as Map<String, dynamic>;
-      final message = ((data['error'] as Map<String, dynamic>?)?['message'] ?? '').toString();
-      if (message.isNotEmpty) return 'تعذر إكمال البحث القانوني: $message';
-    } catch (_) {}
-    return 'تعذر إكمال البحث القانوني (رمز الخطأ $status).';
-  }
-
   Future<void> _saveHistory(String question, String answer, String source) async {
     try { await _historyDb.addSearch(query: question, response: answer, source: source); } catch (_) {}
   }
@@ -491,8 +482,8 @@ class _SearchPlan {
   const _SearchPlan(this.queries);
 }
 
-class _نموذج الذكاء الاصطناعيReview {
+class _AiProxyReview {
   final bool isMatch;
   final String reason;
-  const _نموذج الذكاء الاصطناعيReview(this.isMatch, this.reason);
+  const _AiProxyReview(this.isMatch, this.reason);
 }
