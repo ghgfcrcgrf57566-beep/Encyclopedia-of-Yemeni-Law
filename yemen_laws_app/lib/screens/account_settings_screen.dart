@@ -8,6 +8,8 @@ import '../data/db_helper.dart';
 import '../providers/settings_provider.dart';
 import 'package:provider/provider.dart';
 import 'feedback/feedback_screen.dart';
+import 'favorites/favorites_screen.dart';
+import 'account_tools_screen.dart';
 
 class AccountSettingsScreen extends StatefulWidget {
   const AccountSettingsScreen({super.key});
@@ -227,19 +229,20 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
             _ActionTile(
               icon: Icons.bookmark_outline_rounded,
               title: 'المواد المحفوظة والمفضلة',
-              onTap: _comingSoon,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FavoritesScreen())),
             ),
             const Divider(height: 1),
             _ActionTile(
               icon: Icons.collections_bookmark_outlined,
               title: 'مكتبتي الخاصة',
-              onTap: _comingSoon,
+              subtitle: 'تجميع المواد المفضلة في قسم المكتبة',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FavoritesScreen())),
             ),
             const Divider(height: 1),
             _ActionTile(
               icon: Icons.sticky_note_2_outlined,
               title: 'ملاحظاتي القانونية',
-              onTap: _comingSoon,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LegalNotesScreen())),
             ),
           ]),
           const SizedBox(height: 20),
@@ -272,13 +275,13 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
             _ActionTile(
               icon: Icons.storage_outlined,
               title: 'إدارة مساحة التخزين',
-              onTap: _comingSoon,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StorageInfoScreen())),
             ),
             const Divider(height: 1),
             _ActionTile(
               icon: Icons.fact_check_outlined,
               title: 'فحص سلامة قواعد البيانات',
-              onTap: _comingSoon,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DatabaseHealthScreen())),
             ),
           ]),
           const SizedBox(height: 20),
